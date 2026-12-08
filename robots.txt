@@ -1,5 +1,6 @@
 User-agent: *
 Allow: /
 Disallow: /social/
+Disallow: /social-tools/
 
 Sitemap: https://pulldistrict.nl/sitemap.xml
