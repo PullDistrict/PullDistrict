@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pokémon kaarten verkopen of kopen op beurzen | PullDistrict</title>
-<meta name="description" content="Pokémon kaarten verkopen? Wij doen een eerlijk bod op basis van actuele marktwaarde en betalen direct. Singles en sealed op beurzen in Nederland en België.">
+<title>Pokémon kaarten kopen, verkopen en traden | PullDistrict</title>
+<meta name="description" content="PullDistrict uit Midden-Brabant: Pokémon kaarten kopen, verkopen en traden op beurzen in Nederland en België. Singles, slabs en sealed. Eerlijk bod op je collectie, direct betaald.">
 <link rel="canonical" href="https://pulldistrict.nl/">
 <meta name="theme-color" content="#17181A">
 
-<meta property="og:title" content="PullDistrict">
+<meta property="og:title" content="PullDistrict | Pokémon kaarten kopen, verkopen en traden">
 <meta property="og:description" content="Pokémon TCG singles &amp; sealed. Kijk waar we deze maand staan.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://pulldistrict.nl/">
@@ -38,9 +38,11 @@
       "email": "info@pulldistrict.nl",
       "description": "Pokémon TCG singles en sealed op beurzen in Nederland en België. Inkoop van Pokémon kaarten en collecties.",
       "areaServed": [
+        {"@type": "AdministrativeArea", "name": "Noord-Brabant"},
         {"@type": "Country", "name": "Nederland"},
         {"@type": "Country", "name": "België"}
       ],
+      "knowsAbout": ["Pokémon kaarten", "Pokémon TCG", "Pokémon kaarten verkopen", "Pokémon kaarten taxeren", "Pokémon beurzen"],
       "sameAs": [
         "https://www.instagram.com/pull_district/",
         "https://www.tiktok.com/@pulldistrict"
@@ -169,27 +171,32 @@ section{padding:clamp(3.5rem,8vw,6rem) 0;border-top:1px solid var(--line);scroll
 .sec-head{margin-bottom:2.6rem}
 
 /* ---------- agenda ---------- */
+.agenda{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:.7rem}
 .beurs{
-  display:grid;grid-template-columns:120px 1fr auto;gap:1.5rem;align-items:center;
-  padding:1.5rem 0;border-bottom:1px solid var(--line)
+  display:flex;align-items:center;gap:1rem;min-width:0;
+  border:1px solid var(--line);background:var(--ink-2);border-radius:2px;padding:.8rem 1rem
 }
-.beurs:first-child{border-top:1px solid var(--line)}
-.datum{font-family:var(--mono);font-weight:700;line-height:1.25}
-.datum .dag{font-family:var(--display);font-size:2.4rem;font-weight:900;font-stretch:112%;display:block;line-height:.9}
-.datum .mnd{font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;color:var(--copper)}
-.datum .jaar{font-size:.68rem;color:var(--muted);letter-spacing:.12em}
-.beurs .info h3{margin-bottom:.4rem}
-.beurs .info p{margin:0;font-family:var(--mono);font-size:.78rem;color:var(--muted);letter-spacing:.03em}
+.beurs.extra{display:none}
+.agenda.alles .beurs.extra{display:flex}
+.datum{flex:none;width:3.2rem;text-align:center;padding-right:1rem;border-right:1px solid var(--line);line-height:1.15}
+.datum .dag{font-family:var(--display);font-size:1.6rem;font-weight:900;font-stretch:112%;display:block;line-height:.95}
+.datum .mnd{display:block;font-family:var(--mono);font-size:.62rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--copper)}
+.beurs .info{min-width:0;flex:1}
+.beurs .info h3{font-size:.95rem;line-height:1.15;margin-bottom:.3rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.beurs .info h3 a{text-decoration:none}
+.beurs .info p{margin:0;font-family:var(--mono);font-size:.7rem;color:var(--muted);letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tag{
   font-family:var(--mono);font-size:.64rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;
   border:1px solid var(--copper);color:var(--copper);padding:.35rem .6rem;border-radius:2px;white-space:nowrap
 }
 .tag.voorbehoud{border-color:var(--line);color:var(--muted)}
-@media(max-width:720px){
-  .beurs{grid-template-columns:64px 1fr;gap:1rem}
-  .datum .dag{font-size:1.7rem}
-  .tag{grid-column:2}
+.beurs .tag{font-size:.56rem;padding:.25rem .45rem;flex:none}
+.meer{
+  margin-top:1rem;background:none;border:1px solid var(--line);color:var(--bone);cursor:pointer;
+  font-family:var(--mono);font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+  padding:.8rem 1.1rem;border-radius:2px
 }
+.meer:hover{border-color:var(--copper);color:var(--copper)}
 .leeg{font-family:var(--mono);font-size:.8rem;color:var(--muted);padding:2rem 0;letter-spacing:.04em}
 
 /* ---------- over ons ---------- */
@@ -275,7 +282,10 @@ footer{border-top:1px solid var(--line);padding:2.5rem 0;font-family:var(--mono)
 .foot{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;justify-content:space-between}
 .foot .merk{display:flex;align-items:center;gap:.6rem}
 .foot .merk svg{width:20px;height:20px;opacity:.7}
-.disclaimer{max-width:60ch;line-height:1.7}
+.disclaimer{max-width:60ch;line-height:1.7;flex-basis:100%}
+.footlinks{display:flex;flex-wrap:wrap;gap:1.2rem}
+.footlinks a{text-decoration:none;color:var(--muted)}
+.footlinks a:hover{color:var(--copper)}
 
 /* ---------- motion ---------- */
 .reveal{opacity:0;transform:translateY(14px);transition:opacity .5s ease,transform .5s ease}
@@ -323,8 +333,8 @@ footer{border-top:1px solid var(--line);padding:2.5rem 0;font-family:var(--mono)
     <svg class="watermerk" viewBox="0 0 600 600" aria-hidden="true"><use href="#pd-mark"/></svg>
     <div class="wrap">
       <p class="eyebrow">Pokémon TCG, singles &amp; sealed</p>
-      <h1>Wij staan<br>op de <em>beurs</em>.</h1>
-      <p class="lead">Geen webshop, geen wachten op pakketjes. Je vindt onze case met Pokémon kaarten op beurzen door Nederland en België: vintage, moderne singles, slabs en sealed. Kom langs en bekijk elke kaart in het echt.</p>
+      <h1>Pokémon kaarten<br>op de <em>beurs</em>.</h1>
+      <p class="lead">Geen webshop, geen wachten op pakketjes. Vanuit Midden-Brabant staan we met onze case op beurzen door Nederland en België: vintage, moderne singles, slabs en sealed. Kom langs om te kopen, te verkopen of te traden.</p>
 
       <div class="next" id="next" hidden>
         <div class="count" id="nextCount">--<small id="nextCountLabel">dagen</small></div>
@@ -342,6 +352,7 @@ footer{border-top:1px solid var(--line);padding:2.5rem 0;font-family:var(--mono)
       <div class="sec-head reveal">
         <p class="eyebrow">Agenda</p>
         <h2>Waar je ons vindt</h2>
+        <p class="lead" style="margin-top:1.2rem">De Pokémon beurzen waar we de komende maanden staan. Je kunt er kaarten kopen, traden en je collectie laten taxeren.</p>
       </div>
       <div id="lijst"><p class="leeg">Agenda laden.</p></div>
     </div>
@@ -359,11 +370,11 @@ footer{border-top:1px solid var(--line);padding:2.5rem 0;font-family:var(--mono)
       </div>
       <div class="fotos reveal">
         <figure class="foto">
-          <img src="foto-vitrine.jpg?v=2" alt="De vitrine van PullDistrict op een beurs, met Pokémon kaarten, slabs en sealed" width="1600" height="1200" loading="lazy" decoding="async">
+          <img src="foto-vitrine.jpg?v=3" alt="De vitrine van PullDistrict op een beurs, met Pokémon kaarten, slabs en sealed" width="1200" height="900" loading="lazy" decoding="async">
           <figcaption><b>01</b>&nbsp;&nbsp;Onze vitrine op de beurs</figcaption>
         </figure>
         <figure class="foto">
-          <img src="foto-team.jpg" alt="Tom en Tim van PullDistrict achter hun stand" width="1600" height="1200" loading="lazy" decoding="async">
+          <img src="foto-team.jpg?v=2" alt="Tom en Tim van PullDistrict achter hun stand" width="1600" height="1200" loading="lazy" decoding="async">
           <figcaption><b>02</b>&nbsp;&nbsp;Tom &amp; Tim</figcaption>
         </figure>
       </div>
@@ -379,7 +390,7 @@ footer{border-top:1px solid var(--line);padding:2.5rem 0;font-family:var(--mono)
       <div class="inkoop">
         <div class="reveal">
           <p class="lead" style="margin-bottom:2rem">Van één dure kaart tot een hele binder of zolderdoos. We kopen rechtstreeks van verzamelaars, betalen direct en nemen alles in één keer over. Geen consignment, geen gedoe achteraf.</p>
-          <p style="margin:-1rem 0 2rem"><a class="mail" href="/pokemon-kaarten-verkopen/">Alles over je kaarten verkopen &rsaquo;</a></p>
+          <p style="margin:-1rem 0 2rem"><a class="mail" href="/pokemon-kaarten-verkopen/">Pokémon kaarten verkopen: zo werkt het &rsaquo;</a></p>
           <ol class="stappen">
             <li><div><strong>Stuur je lijst</strong><span>Mail of DM een lijst of gewoon foto's van je kaarten. Grote collectie? Foto's van de binderpagina's zijn genoeg.</span></div></li>
             <li><div><strong>Je krijgt een bod</strong><span>We taxeren op actuele marktwaarde en sturen je een bod met uitleg per onderdeel. Vrijblijvend, jij beslist.</span></div></li>
@@ -416,7 +427,7 @@ footer{border-top:1px solid var(--line);padding:2.5rem 0;font-family:var(--mono)
           <span><b>Instagram</b><em>@pull_district</em><span class="extra">Voorraad, beursupdates en wat er nieuw in de case ligt.</span></span>
           <span class="pijl">&rsaquo;</span>
         </a>
-        <a class="social" href="https://tiktok.com/@pulldistrict" target="_blank" rel="noopener">
+        <a class="social" href="https://www.tiktok.com/@pulldistrict" target="_blank" rel="noopener">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 5.8a5 5 0 0 1-3-2.6V3h-2.9v11.9a2.9 2.9 0 1 1-2.1-2.8V9.1a5.8 5.8 0 1 0 5 5.7V9.4a7.9 7.9 0 0 0 4.5 1.4V7.9a4.9 4.9 0 0 1-1.5-.3 5 5 0 0 1 0-1.8Z"/></svg>
           <span><b>TikTok</b><em>@pulldistrict</em></span>
           <span class="pijl">&rsaquo;</span>
@@ -460,6 +471,11 @@ footer{border-top:1px solid var(--line);padding:2.5rem 0;font-family:var(--mono)
       <svg viewBox="0 0 600 600" aria-hidden="true"><use href="#pd-mark"/></svg>
       &copy; <span id="jaar">2026</span> PullDistrict VOF
     </span>
+    <div class="footlinks">
+      <a href="/#agenda">Beurzen</a>
+      <a href="/pokemon-kaarten-verkopen/">Pokémon kaarten verkopen</a>
+      <a href="https://www.instagram.com/pull_district/" target="_blank" rel="noopener">Instagram</a>
+    </div>
     <span class="disclaimer">Niet gelieerd aan Nintendo, Creatures Inc., GAME FREAK of The Pokémon Company. Alle merknamen zijn eigendom van hun rechthebbenden.</span>
   </div>
 </footer>
@@ -467,6 +483,7 @@ footer{border-top:1px solid var(--line);padding:2.5rem 0;font-family:var(--mono)
 <script>
 const MND = ['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
 const DAG = ['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'];
+const DAGK = ['zo','ma','di','wo','do','vr','za'];
 document.getElementById('jaar').textContent = new Date().getFullYear();
 
 function esc(s){return String(s??'').replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));}
@@ -491,22 +508,33 @@ function render(alle){
     return;
   }
 
-  el.innerHTML = lijst.map(b => {
+  const ZICHTBAAR = 6;
+  const ditJaar = vandaag.getFullYear();
+  el.innerHTML = '<div class="agenda" id="agendaLijst">' + lijst.map((b, i) => {
     const d = new Date(b.datum + 'T00:00:00');
     const plek = [b.locatie, b.plaats].filter(x => x && x !== 'Nog invullen').join(', ');
-    const meta = [DAG[d.getDay()], b.tijd, plek, b.stand].filter(Boolean).join('  ·  ');
+    const meta = [DAGK[d.getDay()], b.tijd, plek, b.stand].filter(Boolean).join(' · ');
     const naam = b.url
       ? '<a href="' + esc(b.url) + '" target="_blank" rel="noopener">' + esc(b.naam) + '</a>'
       : esc(b.naam);
-    return '<div class="beurs reveal">' +
-      '<div class="datum"><span class="dag">' + d.getDate() + '</span>' +
-        '<span class="mnd">' + MND[d.getMonth()] + '</span> ' +
-        '<span class="jaar">' + d.getFullYear() + '</span></div>' +
-      '<div class="info"><h3>' + naam + '</h3><p>' + esc(meta) + '</p></div>' +
-      '<div class="tag ' + (b.status === 'bevestigd' ? '' : 'voorbehoud') + '">' +
-        (b.status === 'bevestigd' ? 'Bevestigd' : 'Onder voorbehoud') + '</div>' +
+    const mnd = MND[d.getMonth()] + (d.getFullYear() !== ditJaar ? " '" + String(d.getFullYear()).slice(2) : '');
+    return '<div class="beurs' + (i >= ZICHTBAAR ? ' extra' : '') + '">' +
+      '<div class="datum"><span class="dag">' + d.getDate() + '</span><span class="mnd">' + mnd + '</span></div>' +
+      '<div class="info"><h3 title="' + esc(b.naam) + '">' + naam + '</h3><p>' + esc(meta) + '</p></div>' +
+      (b.status === 'bevestigd' ? '' : '<div class="tag voorbehoud">Onder voorbehoud</div>') +
     '</div>';
-  }).join('');
+  }).join('') + '</div>' +
+  (lijst.length > ZICHTBAAR
+    ? '<button class="meer" type="button" aria-expanded="false" aria-controls="agendaLijst">Toon alle ' + lijst.length + ' beurzen</button>'
+    : '');
+
+  const meer = el.querySelector('.meer');
+  if(meer) meer.addEventListener('click', () => {
+    const open = document.getElementById('agendaLijst').classList.toggle('alles');
+    meer.setAttribute('aria-expanded', open);
+    meer.textContent = open ? 'Minder tonen' : 'Toon alle ' + lijst.length + ' beurzen';
+    if(!open) document.getElementById('agenda').scrollIntoView();
+  });
 
   const n = lijst[0];
   const d = new Date(n.datum + 'T00:00:00');
