@@ -5,17 +5,16 @@ Gebruik:
   python3 gradecard_video.py FOTO.jpg "NAAM" "SET" "NUMMER" RAW_EUR PSA10_EUR "PRIJSDATUM" uit.mp4
   bijv. ... altaria.jpg "Altaria" "Crown Zenith" "GG19/GG70" 13 455 "9 dec 2026" social/grade-card-2026-12-15.mp4
 De kaartfoto komt altijd uit Toms Google Drive. Vereist: Python 3, Pillow, numpy, ffmpeg.
-Hergebruikt beurzen_video.py (huisstijl) en zoomin_video.py (deuntje).
+Hergebruikt beurzen_video.py (huisstijl); eigen dinsdag-deuntje.
 """
 import sys, os, wave
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import zoomin_video as zv
 from beurzen_video import (W, H, FPS, DUUR, INK, INK2, COPPER, BONE, MUTED, font, ease, spaced, mark, met_alpha,
                            achtergrond, ffmpeg_pipe, zorg_voor_fonts)
 
-# tijdlijn (sluit aan op het deuntje uit zoomin_video: whoosh op 3.6 en 6.0, spanning 6.9 tot 9.0)
+# tijdlijn 
 T_KAART, T_RAW, T_VRAAG, T_SLAB, T_REVEAL, UIT, IN_OUTRO = 0.9, 1.7, 3.6, 6.0, 9.0, 11.3, 11.8
 T_TEL = [6.9, 7.6, 8.3]
 KH = 660                          # kaarthoogte
@@ -117,36 +116,145 @@ def outro():
     return img
 
 
+SR = 44100
+
+
 def geluid(pad, mult):
-    """Deuntje uit zoomin_video, plus een oplopende teller-ratel en een 'kassa'-ding bij de multiplier."""
-    zv.T_STAP, zv.T_TEL, zv.T_REVEAL, zv.IN_OUTRO = [T_KAART, T_VRAAG, T_SLAB], T_TEL, T_REVEAL, IN_OUTRO
-    zv.deuntje(pad)
-    with wave.open(pad, 'rb') as w:
-        mix = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(float) / 32767
-    mix = mix.copy()
-    SR = zv.SR
+    """Eigen, rechtenvrij dinsdag-deuntje (100 BPM, D majeur, anders dan zondag): marimba-hook,
+    808-bas met glijders, 16e hi-hats met rolls, klik bij de slab, hartslag bij de spanning,
+    impact bij de onthulling, ratel tijdens het optellen en een kassa-ding bij de multiplier."""
+    n = int(SR * DUUR)
+    t = np.arange(n) / SR
+    mix = np.zeros(n)
+    rng = np.random.default_rng(7)
+    beat = 60 / 100
     hz = lambda m: 440 * 2 ** ((m - 69) / 12)
+    tt_ = lambda d: np.arange(int(d * SR)) / SR
 
     def plak(sig, start, gain):
-        i = int(start * SR); j = min(len(mix), i + len(sig))
-        mix[i:j] += sig[:j - i] * gain
+        i = int(start * SR); j = min(n, i + len(sig))
+        if 0 <= i < n: mix[i:j] += sig[:j - i] * gain
 
-    def tik(m, dur=0.06):
-        tt = np.arange(int(dur * SR)) / SR
-        return np.sin(2 * np.pi * hz(m) * tt) * np.exp(-tt * 60)
-    # ratel tijdens het optellen van de multiplier (9.3 tot 10.3 s), toonhoogte loopt op
-    n = 16
-    for i in range(n):
-        p = i / (n - 1)
-        plak(tik(84 + int(p * 12)), 9.3 + (1 - (1 - p) ** 2) * 1.0, 0.18)
+    def marimba(m, dur=0.5):
+        tt = tt_(dur); f = hz(m)
+        sig = np.sin(2 * np.pi * f * tt) * np.exp(-tt * 7) + 0.35 * np.sin(2 * np.pi * f * 4 * tt) * np.exp(-tt * 30)
+        return sig * np.minimum(1, tt / 0.002)
+
+    def bas808(m, dur, naar=None):
+        tt = tt_(dur); f0 = hz(m); f1 = hz(naar) if naar else f0
+        f = f0 + (f1 - f0) * np.clip((tt - dur * 0.6) / (dur * 0.3), 0, 1)
+        sig = np.tanh(1.6 * np.sin(2 * np.pi * np.cumsum(f) / SR))
+        return sig * np.minimum(1, tt / 0.005) * np.minimum(1, (dur - tt) / 0.03)
+
+    def bel(m, dur=1.6):
+        tt = tt_(dur); f = hz(m)
+        return (np.sin(2 * np.pi * f * tt) + 0.5 * np.sin(2 * np.pi * f * 3.01 * tt) * np.exp(-tt * 4)) * np.exp(-tt * 2.5)
+
+    tk = tt_(0.3)
+    kick = np.sin(2 * np.pi * np.cumsum(50 + 140 * np.exp(-tk * 40)) / SR) * np.exp(-tk * 10)
+    tc = tt_(0.18)
+    clap = np.concatenate([rng.standard_normal(int(0.008 * SR)) * 0.5, np.zeros(int(0.006 * SR))] * 3
+                          + [rng.standard_normal(len(tc)) * np.exp(-tc * 22)])
+    clap = np.convolve(clap, [1, -0.6], mode='same')
+    th = tt_(0.035)
+    hat = np.diff(rng.standard_normal(len(th) + 1)) * np.exp(-th * 120)
+    tb = tt_(0.08)
+    woodblock = np.sin(2 * np.pi * 1250 * tb) * np.exp(-tb * 55)
+    klik = np.concatenate([np.diff(rng.standard_normal(int(0.006 * SR) + 1)), np.zeros(int(0.03 * SR)),
+                           np.sin(2 * np.pi * 2200 * tt_(0.04)) * np.exp(-tt_(0.04) * 90)])
+
+    def whoosh(d=0.5, omhoog=True):
+        tt = tt_(d)
+        r = np.convolve(rng.standard_normal(len(tt)), np.ones(6) / 6, mode='same')
+        env = (tt / d) ** 2 if omhoog else np.sin(np.pi * tt / d) ** 2
+        return r * env
+
+    # INTRO (0 tot 0.9 s): munt-glinstering + snelle marimba-loop omhoog, landt op kick + 808
+    for i, m in enumerate([62, 66, 69, 74, 78, 81]):
+        plak(marimba(m, 0.35), 0.04 + i * 0.1, 0.22)
+    for i in range(5):
+        plak(bel(96 + (i % 2) * 3, 0.25), 0.3 + i * 0.06, 0.03)
+    plak(whoosh(0.6), 0.3, 0.12)
+
+    # GROOVE (0.9 tot 6.9 s)
+    T0, T_SPAN = 0.9, 6.9
+    akk = [(38, [62, 66, 69]), (35, [59, 62, 66]), (31, [59, 62, 67]), (33, [61, 64, 69])]  # D Bm G A, per maat
+    hook = [(0, 74), (0.5, 78), (1, 81), (1.5, 78), (2.25, 76), (2.75, 74), (3.5, 69)]
+
+    def groove(van, tot, met_hook=True, rolls=True):
+        k, b = van, 0
+        while k < tot - 0.01:
+            maat = (b // 4) % 4
+            grond, akkoord = akk[maat]
+            if b % 4 == 0: plak(kick, k, 0.6)
+            if b % 4 == 2: plak(kick, k + beat * 0.5, 0.45)
+            if b % 4 in (1, 3): plak(clap, k, 0.22)
+            for s16 in range(4):
+                plak(hat, k + s16 * beat / 4, 0.045 if s16 % 2 else 0.06)
+            if rolls and b % 8 == 7:
+                for r in range(6): plak(hat, k + beat / 2 + r * beat / 12, 0.04)
+            if b % 4 == 0:
+                volgende = akk[(maat + 1) % 4][0]
+                plak(bas808(grond, beat * 3.9, volgende if maat == 3 else None), k, 0.32)
+            for m in akkoord:  # marimba-stabs op de offbeat
+                plak(marimba(m, 0.25), k + beat / 2, 0.06)
+            b += 1; k += beat
+        if met_hook:
+            for start in np.arange(van, tot - 0.1, 8 * beat):
+                for bt, m in hook:
+                    if start + bt * beat < tot - 0.1: plak(marimba(m, 0.45), start + bt * beat, 0.17)
+
+    plak(kick, T0, 0.7); plak(bel(74), T0, 0.08)
+    groove(T0, T_SPAN)
+    # whoosh naar de vraag en een klik als de slab dichtgaat
+    plak(whoosh(0.5, False), T_VRAAG - 0.2, 0.22)
+    plak(whoosh(0.5), T_SLAB - 0.5, 0.18)
+    plak(klik, T_SLAB + 0.45, 0.5); plak(kick, T_SLAB + 0.45, 0.25)
+
+    # SPANNING (6.9 tot 9.0 s): hartslag, klok-tikken, stijgende toon en ruis
+    k = T_SPAN
+    while k < T_REVEAL - 0.1:
+        plak(kick, k, 0.45); plak(kick, k + 0.18, 0.3)
+        k += 0.7
+    for x in T_TEL:
+        plak(woodblock, x, 0.35); plak(woodblock, x + 0.35, 0.2)
+    seg = (t >= T_SPAN) & (t < T_REVEAL)
+    x = (t[seg] - T_SPAN) / (T_REVEAL - T_SPAN)
+    f = hz(50) * 2 ** (x * 2)
+    mix[seg] += np.sin(2 * np.pi * np.cumsum(f) / SR) * 0.07 * x
+    ruis = np.convolve(rng.standard_normal(seg.sum()), np.ones(5) / 5, mode='same')
+    mix[seg] += ruis * 0.12 * x ** 3
+
+    # ONTHULLING (9.0 s): impact met sub-drop + glinsterend D-akkoord
+    ti = tt_(1.2)
+    sub = np.sin(2 * np.pi * np.cumsum(90 * np.exp(-ti * 3) + 30) / SR) * np.exp(-ti * 2.5)
+    plak(sub, T_REVEAL, 0.55); plak(kick, T_REVEAL, 0.7); plak(clap, T_REVEAL, 0.3)
+    plak(rng.standard_normal(int(0.4 * SR)) * np.exp(-tt_(0.4) * 12), T_REVEAL, 0.12)
+    for m in (74, 78, 81, 86):
+        plak(bel(m, 2.0), T_REVEAL, 0.06)
+    # ratel tijdens het optellen (9.3 tot 10.3 s), toonhoogte loopt op
+    for i in range(16):
+        p = i / 15
+        plak(marimba(81 + int(p * 12), 0.08), 9.3 + (1 - (1 - p) ** 2) * 1.0, 0.2)
     # kassa-ding bij het eindgetal
-    tt = np.arange(int(1.2 * SR)) / SR
-    for m in (96, 100, 103):
-        plak(np.sin(2 * np.pi * hz(m) * tt) * np.exp(-tt * 5), 10.35, 0.07)
-    mix = np.tanh(mix * 1.1) * 0.9
+    plak(rng.standard_normal(int(0.05 * SR)) * np.exp(-tt_(0.05) * 60), 10.3, 0.15)
+    for m in (98, 102, 105):
+        plak(bel(m, 1.2), 10.35, 0.07)
+    # groove terug tot de outro, zonder hook
+    groove(10.35, IN_OUTRO, met_hook=False, rolls=False)
+
+    # OUTRO (11.8 s): marimba-riff die oplost op D
+    for i, m in enumerate([81, 78, 74, 76, 78, 86]):
+        plak(marimba(m, 0.6), IN_OUTRO + i * 0.11, 0.22)
+    plak(kick, IN_OUTRO + 0.66, 0.6); plak(bas808(38, 1.6), IN_OUTRO + 0.66, 0.3)
+    for m in (62, 69, 74, 78):
+        plak(bel(m, 2.0), IN_OUTRO + 0.66, 0.06)
+
+    mix *= np.minimum(1, (DUUR - t) / 0.8)
+    mix = np.tanh(mix * 1.3) * 0.85
     with wave.open(pad, 'wb') as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
-        w.writeframes((np.clip(mix, -1, 1) * 32767).astype(np.int16).tobytes())
+        w.writeframes((mix * 32767).astype(np.int16).tobytes())
 
 
 def main(foto, naam, setnaam, nummer, raw, psa, datum, uit):
