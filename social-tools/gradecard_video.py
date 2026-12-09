@@ -264,7 +264,7 @@ def geluid(pad, mult):
 def main(foto, naam, setnaam, nummer, raw, psa, datum, uit):
     zorg_voor_fonts()
     raw, psa = float(raw), float(psa)
-    mult = max(1, round(psa / raw))
+    mult = max(1, int(psa / raw + 0.5))
     kaart = Image.open(foto).convert('RGB')
     kw, kh = kaart.size
     cw = int(kw * KH / kh)
