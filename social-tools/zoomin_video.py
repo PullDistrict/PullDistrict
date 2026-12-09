@@ -6,12 +6,13 @@ FX en FY (0..1) zijn het midden van de laatste zoomstap; SX en SY (optioneel) he
 detail waarop de video begint. Kies punten in de artwork, niet de naam. De kaartfoto komt altijd uit Toms Google Drive.
 Vereist: Python 3, Pillow, numpy, ffmpeg. Hergebruikt functies uit beurzen_video.py.
 """
-import sys, os
+import sys, os, wave
+import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import beurzen_video as bv
 from beurzen_video import (W, H, FPS, INK, INK2, COPPER, BONE, MUTED, font, ease, spaced, mark, met_alpha,
-                           achtergrond, geluid, ffmpeg_pipe, zorg_voor_fonts)
+                           achtergrond, ffmpeg_pipe, zorg_voor_fonts)
 
 DUUR = bv.DUUR  # 14 s
 VX, VY, VS = 130, 600, 760          # zoomvenster (vierkant) binnen de veilige zone
@@ -97,6 +98,111 @@ def outro():
     return img
 
 
+SR = 44100
+
+
+def deuntje(pad):
+    """Eigen, rechtenvrij deuntje (100 BPM, A mineur): intro-jingle, groove met hook,
+    spanning bij het aftellen, ding bij de onthulling en een outro-jingle."""
+    n = int(SR * DUUR)
+    t = np.arange(n) / SR
+    mix = np.zeros(n)
+    rng = np.random.default_rng(11)
+    beat = 60 / 100
+    hz = lambda m: 440 * 2 ** ((m - 69) / 12)
+
+    def plak(sig, start, gain):
+        i = int(start * SR)
+        j = min(n, i + len(sig))
+        if 0 <= i < n: mix[i:j] += sig[:j - i] * gain
+
+    def pluck(m, dur=0.35, helder=1.0):
+        tt = np.arange(int(dur * SR)) / SR
+        f = hz(m)
+        sig = (np.sin(2 * np.pi * f * tt) + 0.5 * helder * np.sin(4 * np.pi * f * tt)
+               + 0.25 * helder * np.sin(6 * np.pi * f * tt)) * np.exp(-tt * 9)
+        return sig * np.minimum(1, tt / 0.004)
+
+    def bel(m, dur=1.4):
+        tt = np.arange(int(dur * SR)) / SR
+        f = hz(m)
+        return (np.sin(2 * np.pi * f * tt) + 0.4 * np.sin(2 * np.pi * f * 2.76 * tt) * np.exp(-tt * 6)) * np.exp(-tt * 3)
+
+    tk = np.arange(int(0.35 * SR)) / SR
+    kick = np.sin(2 * np.pi * np.cumsum(45 + 110 * np.exp(-tk * 30)) / SR) * np.exp(-tk * 8)
+    ts = np.arange(int(0.2 * SR)) / SR
+    snare = (rng.standard_normal(len(ts)) * 0.7 + 0.6 * np.sin(2 * np.pi * 190 * ts)) * np.exp(-ts * 20)
+    th = np.arange(int(0.05 * SR)) / SR
+    hat = np.diff(rng.standard_normal(len(th) + 1)) * np.exp(-th * 80)
+    clap = np.concatenate([rng.standard_normal(int(0.012 * SR)) * 0.6, np.zeros(int(0.008 * SR))] * 2
+                          + [rng.standard_normal(int(0.15 * SR)) * np.exp(-np.arange(int(0.15 * SR)) / SR * 25)])
+
+    # INTRO (0 tot 0.9 s): snelle opgaande arpeggio + whoosh, afgesloten met kick en bel
+    for i, m in enumerate([69, 72, 76, 79, 81]):
+        plak(pluck(m, 0.4), 0.05 + i * 0.13, 0.30)
+    plak(kick, 0.9, 0.7); plak(bel(81), 0.9, 0.16); plak(clap, 0.9, 0.18)
+
+    # GROOVE (0.9 tot 6.9 s): drums, bas en een hook die terugkomt
+    T0, T_SPAN = 0.9, 6.9
+    bas = [45, 45, 41, 41, 48, 48, 43, 43]          # A A F F C C G G (per halve maat)
+    hook = [(0, 76), (0.5, 79), (1, 81), (1.75, 79), (2.5, 76), (3, 74), (3.5, 72)]  # in beats, herhaalt per 2 maten
+    k, b = T0, 0
+    while k < T_SPAN - 0.01:
+        if b % 4 in (0, 2): plak(kick, k, 0.55)
+        if b % 4 in (1, 3): plak(snare, k, 0.15); plak(clap, k, 0.10)
+        plak(hat, k, 0.05); plak(hat, k + beat / 2, 0.035)
+        m = bas[(b // 2) % len(bas)]
+        plak(pluck(m, beat * 0.9, 0.3), k, 0.30); plak(pluck(m, beat * 0.4, 0.3), k + beat / 2, 0.16)
+        b += 1; k += beat
+    for start in (T0, T0 + 8 * beat):
+        for bt, m in hook:
+            if start + bt * beat < T_SPAN - 0.1: plak(pluck(m, 0.45), start + bt * beat, 0.16)
+
+    # whoosh bij elke zoomstap
+    tw = np.arange(int(0.45 * SR)) / SR
+    for st in T_STAP[1:]:
+        r = np.convolve(rng.standard_normal(len(tw)), np.ones(12) / 12, mode='same')
+        plak(r * np.sin(np.pi * tw / tw[-1]) ** 2, st - 0.15, 0.25)
+
+    # SPANNING (6.9 tot 9.0 s): alleen tikken, lage drone en een riser
+    for tt in T_TEL:
+        plak(pluck(93, 0.12), tt, 0.25); plak(kick, tt, 0.35)
+    seg = (t >= T_SPAN) & (t < T_REVEAL)
+    x = (t[seg] - T_SPAN) / (T_REVEAL - T_SPAN)
+    mix[seg] += np.sin(2 * np.pi * hz(33) * t[seg]) * 0.12 * x
+    ruis = np.convolve(rng.standard_normal(seg.sum()), np.ones(8) / 8, mode='same')
+    mix[seg] += ruis * 0.10 * x ** 2
+
+    # ONTHULLING (9.0 s): ding + akkoord + kick
+    plak(kick, T_REVEAL, 0.8); plak(clap, T_REVEAL, 0.2)
+    for m in (81, 88, 93):
+        plak(bel(m, 1.8), T_REVEAL, 0.11)
+    for m in (57, 60, 64, 69):
+        plak(pluck(m, 1.6, 0.6), T_REVEAL, 0.10)
+    # groove kort terug tot de outro
+    k, b = T_REVEAL + beat, 1
+    while k < IN_OUTRO - 0.05:
+        if b % 2 == 0: plak(kick, k, 0.45)
+        else: plak(snare, k, 0.12)
+        plak(hat, k, 0.04); plak(hat, k + beat / 2, 0.03)
+        b += 1; k += beat
+
+    # OUTRO (11.8 s): jingle die oplost op A
+    for i, m in enumerate([76, 79, 81, 84, 88]):
+        plak(pluck(m, 0.5), IN_OUTRO + i * 0.12, 0.26)
+    plak(kick, IN_OUTRO + 0.6, 0.6)
+    for m in (69, 76, 81):
+        plak(bel(m, 2.0), IN_OUTRO + 0.6, 0.12)
+    for m in (45, 57):
+        plak(pluck(m, 1.8, 0.3), IN_OUTRO + 0.6, 0.25)
+
+    mix *= np.minimum(1, (DUUR - t) / 0.8)
+    mix = np.tanh(mix * 1.3) * 0.85
+    with wave.open(pad, 'wb') as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
+        w.writeframes((mix * 32767).astype(np.int16).tobytes())
+
+
 def zoom_op(t):
     """Breedte-fractie van de kaart in beeld (stapsgewijs uitzoomen met zachte drift) en voortgang 0..1."""
     z = ZOOM[0]
@@ -129,8 +235,7 @@ def main(foto, naam, setnaam, nummer, fx, fy, uit, sx=None, sy=None):
     KX, KY = 80 + (860 - cw) // 2, 300
 
     wav = uit + '.wav'
-    bv.DUUR = DUUR
-    geluid(wav, [0.6] + T_STAP + [T_REVEAL, IN_OUTRO], T_REVEAL, T_TEL, [IN_OUTRO + 0.3])
+    deuntje(wav)
     ff = ffmpeg_pipe(uit, wav)
     for fi in range(int(DUUR * FPS)):
         t = fi / FPS
