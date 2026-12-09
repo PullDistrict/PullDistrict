@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Maakt de video 'Beurzen van de maand' voor PullDistrict (1080x1920, 30 fps, met geluid).
-Gebruik: python3 beurzen_video.py beurzen.json JJJJ-MM uit.mp4 [POSTDATUM JJJJ-MM-DD]
+Gebruik:
+  maandagenda:        python3 beurzen_video.py beurzen.json JJJJ-MM uit.mp4 [POSTDATUM JJJJ-MM-DD]
+  eerstvolgende beurs: python3 beurzen_video.py beurzen.json volgende uit.mp4 [POSTDATUM JJJJ-MM-DD]
+  (Bij volgende: alle beurzen in hetzelfde weekend komen samen in beeld.)
 Beurzen voor de postdatum krijgen een vinkje "geweest". Vereist: Python 3, Pillow, numpy, ffmpeg.
 """
 import json, sys, math, subprocess, wave, os
@@ -176,7 +179,7 @@ def outro():
 SR = 44100
 
 
-def geluid(pad, inzetten, ding_t, tikken=()):
+def geluid(pad, inzetten, ding_t, tikken=(), dingen=()):
     n = int(SR * DUUR)
     t = np.arange(n) / SR
     mix = np.zeros(n)
@@ -231,6 +234,8 @@ def geluid(pad, inzetten, ding_t, tikken=()):
     tdg = np.arange(int(1.6 * SR)) / SR
     ding = (np.sin(2 * np.pi * 880 * tdg) + 0.5 * np.sin(2 * np.pi * 1320 * tdg) + 0.25 * np.sin(2 * np.pi * 1760 * tdg)) * np.exp(-tdg * 3.5)
     plak(ding, ding_t, 0.18)
+    for s in dingen:
+        plak(ding, s, 0.12)
     mix *= np.minimum(1, (DUUR - t) / 1.0)  # fade out
     mix = np.tanh(mix * 1.4) * 0.8
     data = (mix * 32767).astype(np.int16)
@@ -299,5 +304,123 @@ def main(json_pad, maand, uit, vandaag=None):
     os.remove(wav)
 
 
+def ffmpeg_pipe(uit, wav):
+    return subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}',
+                             '-r', str(FPS), '-i', '-', '-i', wav, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18',
+                             '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', uit],
+                            stdin=subprocess.PIPE)
+
+
+def kop_volgende(eyebrow, dagen):
+    """Logo, eyebrow en grote countdown. Geeft (kop-laag, functie die de countdown-laag voor een getal maakt)."""
+    img = Image.new('RGBA', (W, 260), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    m = mark(78)
+    img.paste(m, (80, 40), m)
+    d.text((180, 44), 'PULLDISTRICT', font=font('Archivo', 46, 900, 118), fill=BONE)
+    spaced(d, (182, 100), 'SINGLES & SEALED', font('JetBrainsMono', 20, 700), COPPER, 6)
+    spaced(d, (80, 210), eyebrow, font('JetBrainsMono', 30, 700), COPPER, 9)
+    fg, fk = font('Archivo', 330, 900, 112), font('Archivo', 96, 900, 118)
+
+    def teller(n):
+        c = Image.new('RGBA', (W, 420), (0, 0, 0, 0))
+        dc = ImageDraw.Draw(c)
+        if n == 0:
+            dc.text((74, 40), 'VANDAAG!', font=font('Archivo', 150, 900, 118), fill=COPPER)
+            return c
+        dc.text((80, 0), 'NOG', font=fk, fill=BONE)
+        getal = str(n)
+        dc.text((66, 60), getal, font=fg, fill=COPPER)
+        gx = 66 + dc.textlength(getal, font=fg) + 30
+        dc.text((gx, 255), 'DAG' if n == 1 else 'DAGEN', font=fk, fill=BONE)
+        return c
+    return img, teller
+
+
+def strip_en_cta():
+    img = Image.new('RGBA', (W, 250), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    fm = font('JetBrainsMono', 30, 700)
+    spaced(d, (82, 0), 'KOPEN · VERKOPEN · TRADEN', fm, MUTED, 5)
+    d.rectangle((80, 70, 940, 230), outline=COPPER + (255,), width=3, fill=(40, 34, 28, 255))
+    d.text((116, 96), 'COLLECTIE MEE?', font=font('Archivo', 54, 900, 118), fill=COPPER)
+    d.text((118, 164), 'Wij doen ter plekke een eerlijk bod.', font=font('InterTight', 36, 500), fill=BONE)
+    return img
+
+
+def volgende(json_pad, uit, vandaag):
+    """Video 'eerstvolgende beurs', met alle beurzen van hetzelfde weekend."""
+    zorg_voor_fonts()
+    import datetime
+    vandaag = datetime.date.fromisoformat(vandaag) if vandaag else datetime.date.today()
+    alle = sorted([b for b in json.load(open(json_pad, encoding='utf-8'))['beurzen']
+                   if datetime.date.fromisoformat(b['datum']) >= vandaag], key=lambda b: b['datum'])
+    if not alle: sys.exit('Geen komende beurzen')
+    d0 = datetime.date.fromisoformat(alle[0]['datum'])
+    weekend = [b for b in alle if (datetime.date.fromisoformat(b['datum']) - d0).days <= 2
+               and datetime.date.fromisoformat(b['datum']).isocalendar()[1] == d0.isocalendar()[1]][:3]
+    dagen = (d0 - vandaag).days
+    if len(weekend) > 1:
+        eyebrow = ('DIT' if dagen <= 4 else 'VOLGEND') + ' WEEKEND · ' + str(len(weekend)) + ' BEURZEN'
+    else:
+        eyebrow = 'VOLGENDE BEURS'
+    bg, ot, cta = achtergrond(), outro(), strip_en_cta()
+    kp, teller = kop_volgende(eyebrow, dagen)
+    kaarten = [kaart(b) for b in weekend]
+    start = min(dagen + 6, 99) if dagen > 0 else 0
+    reeks = list(range(start, dagen - 1, -1)) if dagen > 0 else [0]
+    tellers = {n: teller(n) for n in set(reeks)}
+    T_TEL0, T_STAP = 0.9, 0.22
+    tik_t = [T_TEL0 + i * T_STAP for i in range(len(reeks))]
+    t_tel_klaar = tik_t[-1]
+    stap = 225
+    y_kaart = 820
+    inzet = [t_tel_klaar + 0.6 + 0.6 * i for i in range(len(kaarten))]
+    y_cta = y_kaart + len(kaarten) * stap + 10
+    T_CTA = inzet[-1] + 0.9
+    UIT, IN_OUTRO = 10.0, 10.5
+
+    wav = uit + '.wav'
+    geluid(wav, [0.6] + inzet + [IN_OUTRO], IN_OUTRO, tik_t, [t_tel_klaar + 0.05, T_CTA + 0.2])
+    ff = ffmpeg_pipe(uit, wav)
+    for fi in range(int(DUUR * FPS)):
+        t = fi / FPS
+        fr = bg.copy()
+        weg = ease((t - UIT) / 0.5)
+        a = ease((t - 0.2) / 0.6) * (1 - weg)
+        if a > 0:
+            laag = met_alpha(kp, a)
+            fr.paste(laag, (0, int(130 + 40 * (1 - ease((t - 0.2) / 0.6)) - 60 * weg)), laag)
+        if t >= T_TEL0 and weg < 1:
+            idx = min(len(reeks) - 1, int((t - T_TEL0) / T_STAP))
+            c = tellers[reeks[idx]]
+            klaar = t >= t_tel_klaar
+            schaal = 1 + 0.08 * (1 - ease((t - t_tel_klaar) / 0.35)) if klaar else 1
+            if schaal != 1:
+                c = c.resize((int(W * schaal), int(420 * schaal)), Image.LANCZOS)
+            laag = met_alpha(c, (1 - weg) * ease((t - T_TEL0) / 0.2))
+            fr.paste(laag, (int(-(laag.width - W) * 0.1), int(400 - (laag.height - 420) / 2 - 60 * weg)), laag)
+        for i, k in enumerate(kaarten):
+            p = ease((t - inzet[i]) / 0.55)
+            a = p * (1 - weg)
+            if a <= 0: continue
+            laag = met_alpha(k, a)
+            fr.paste(laag, (int(80 + 160 * (1 - p)), int(y_kaart + i * stap - 60 * weg)), laag)
+        p = ease((t - T_CTA) / 0.6)
+        if p > 0 and weg < 1:
+            laag = met_alpha(cta, p * (1 - weg))
+            fr.paste(laag, (0, int(y_cta + 40 * (1 - p) - 60 * weg)), laag)
+        p = ease((t - IN_OUTRO) / 0.7)
+        if p > 0:
+            laag = met_alpha(ot, p)
+            fr.paste(laag, (0, int(560 + 50 * (1 - p))), laag)
+        ff.stdin.write(fr.tobytes())
+    ff.stdin.close(); ff.wait()
+    os.remove(wav)
+
+
 if __name__ == '__main__':
-    main(*sys.argv[1:5])
+    if len(sys.argv) > 2 and sys.argv[2] == 'volgende':
+        volgende(sys.argv[1], sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else None)
+    else:
+        main(*sys.argv[1:5])
