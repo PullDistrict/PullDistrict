@@ -65,13 +65,17 @@ def slab(cw, naam, setnaam, nummer):
     d.rounded_rectangle((14, 14, sw - 15, lab - 2), radius=14, fill=BONE + (255,))
     d.rectangle((14, lab - 14, sw - 15, lab - 2), fill=COPPER + (255,))
     fl = font('JetBrainsMono', 22, 700)
-    d.text((34, 30), naam.upper(), font=font('Archivo', 30, 900, 112), fill=INK)
-    d.text((34, 70), (setnaam + ' ' + nummer).upper(), font=fl, fill=(90, 88, 84))
     fg = font('Archivo', 64, 900, 112)
     tw = d.textlength('10', font=fg)
     d.text((sw - 34 - tw, 20), '10', font=fg, fill=INK)
     t = 'GEM MINT'
-    d.text((sw - 34 - tw - 14 - d.textlength(t, font=fl), 30), t, font=fl, fill=(90, 88, 84))
+    gx = sw - 34 - tw - 14 - d.textlength(t, font=fl)
+    d.text((gx, 30), t, font=fl, fill=(90, 88, 84))
+    for sz in range(30, 16, -1):  # naam past altijd naast GEM MINT
+        fn = font('Archivo', sz, 900, 112)
+        if 34 + d.textlength(naam.upper(), font=fn) <= gx - 14: break
+    d.text((34, 30 + (30 - sz) // 2), naam.upper(), font=fn, fill=INK)
+    d.text((34, 70), (setnaam + ' ' + nummer).upper(), font=fl, fill=(90, 88, 84))
     return img, p, lab
 
 
