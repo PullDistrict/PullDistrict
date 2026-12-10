@@ -2,29 +2,35 @@
 """Maakt de donderdagvideo 'Husselnaam raden' voor PullDistrict (1080x1920, 30 fps, met geluid).
 De letters van een Pokémon-naam vallen door elkaar in beeld, worden nog een keer gehusseld,
 daarna komen twee hints, een aftelling en de onthulling waarin de tegels op hun plek schuiven.
+Daarna schuiven de tegels omhoog en verschijnt de afbeelding (transparante PNG uit Toms Drive,
+map "Donderdag - Husselnaam") op een spotlight-achtergrond.
 Gebruik:
-  python3 hussel_video.py "NAAM" "HINT" uit.mp4 [SEED]
-  bijv. python3 hussel_video.py "Gyarados" "Type: water" social/hussel-2026-12-17.mp4
-De tweede hint is altijd de eerste letter. Geen kaartafbeelding nodig.
+  python3 hussel_video.py "NAAM" "HINT" uit.mp4 [AFBEELDING.png] [SEED]
+  bijv. python3 hussel_video.py "Salamence" "Type: draak" social/hussel-2026-12-17.mp4 salamence.png
+De tweede hint is altijd de eerste letter.
 Vereist: Python 3, Pillow, numpy, ffmpeg. Hergebruikt functies uit beurzen_video.py.
 """
 import sys, os, wave, math
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import beurzen_video as bv
 from beurzen_video import (W, H, FPS, INK, INK2, COPPER, BONE, MUTED, font, ease, spaced, mark, met_alpha,
                            achtergrond, ffmpeg_pipe, zorg_voor_fonts)
 
-DUUR = bv.DUUR  # 14 s
+DUUR = 15.0
 T_VAL = 1.0                     # eerste tegel valt in beeld
 VAL_STAP = 0.11                 # tijd tussen tegels
 T_HUSSEL = 3.0                  # tegels husselen nog een keer
-T_HINT1, T_HINT2 = 4.6, 6.2     # hint, eerste letter
-T_TEL = [7.3, 8.0, 8.7]         # 3, 2, 1
-T_REVEAL, REVEAL_STAP = 9.4, 0.09
-UIT, IN_OUTRO = 11.5, 11.9
-RIJ_Y = 720                     # bovenkant eerste rij tegels
+T_HINT1, T_HINT2 = 4.4, 5.8     # hint, eerste letter
+T_TEL = [6.8, 7.5, 8.2]         # 3, 2, 1
+T_REVEAL, REVEAL_STAP = 8.9, 0.09
+T_OMHOOG = 10.4                 # tegels schuiven omhoog, afbeelding verschijnt
+T_BEELD = 10.65
+UIT, IN_OUTRO = 12.9, 13.3
+RIJ_Y = 720                     # bovenkant eerste rij tegels in de raadfase
+RIJ_Y_TOP = 210                 # bovenkant eerste rij tegels bij de afbeelding
+PX, PY, PW, PH = 80, 0, 860, 0  # spotlightvlak, PY en PH volgen uit het aantal rijen
 
 
 def kop():
@@ -58,9 +64,9 @@ def tegel(letter, sz, stijl):
     return img
 
 
-def plekken(n):
-    """Posities (x, y) per tegelplek en tegelgrootte. Tot 7 letters één rij, anders twee."""
-    rijen = [n] if n <= 7 else [math.ceil(n / 2), n // 2]
+def plekken(n, y0=RIJ_Y):
+    """Posities (x, y) per tegelplek en tegelgrootte. Tot 5 letters één rij, anders twee."""
+    rijen = [n] if n <= 5 else [math.ceil(n / 2), n // 2]
     per = max(rijen)
     gap = 14
     sz = min(170, int((860 - gap * (per - 1)) / per))
@@ -69,19 +75,67 @@ def plekken(n):
         breed = aantal * sz + (aantal - 1) * gap
         x0 = 80 + (860 - breed) / 2
         for i in range(aantal):
-            pos.append((x0 + i * (sz + gap), RIJ_Y + ri * (sz + 30)))
+            pos.append((x0 + i * (sz + gap), y0 + ri * (sz + 30)))
     return pos, sz, len(rijen)
 
 
-def hussel(n, rng, verboden):
-    """Permutatie waarbij zo min mogelijk letters op hun echte of vorige plek staan."""
+def hussel(letters, rng, verboden, moeilijk=True):
+    """Permutatie (perm[plek] = letterindex) die de naam zo goed mogelijk verbergt: geen letter op zijn
+    eigen plek, geen lettercombinaties uit de echte naam naast elkaar, de eerste letter niet vooraan,
+    en anders dan eerdere husselingen."""
+    n = len(letters)
+    echt = {letters[i] + letters[i + 1] for i in range(n - 1)}
+    klinker = set('AEIOUYÉ')
     beste = None
-    for _ in range(400):
+    for _ in range(4000):
         p = list(rng.permutation(n))
-        score = sum(p[i] == i for i in range(n)) + sum(any(p[i] == v[i] for v in verboden) for i in range(n))
+        w = [letters[i] for i in p]
+        score = 3 * sum(w[i] == letters[i] for i in range(n))
+        score += sum(any(p[i] == v[i] for v in verboden) for i in range(n))
+        if moeilijk:
+            score += 2 * sum(w[i] + w[i + 1] in echt for i in range(n - 1))
+            score += 3 * (w[0] == letters[0])
+            # niet te uitspreekbaar: klinker-medeklinker-afwisseling verraadt woorddelen
+            score += sum((w[i] in klinker) != (w[i + 1] in klinker) for i in range(n - 1)) * 0.3
         if beste is None or score < beste[0]: beste = (score, p)
-        if score == 0: break
     return beste[1]
+
+
+def spotlight(w, h):
+    """Achtergrondvlak voor de afbeelding: kaartvlak met koperen gloed, ring en logo-watermerk."""
+    img = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+    masker = Image.new('L', (w, h), 0)
+    ImageDraw.Draw(masker).rounded_rectangle((0, 0, w - 1, h - 1), radius=48, fill=255)
+    vlak = Image.new('RGBA', (w, h), INK2 + (255,))
+    yy, xx = np.mgrid[0:h, 0:w]
+    r = np.hypot((xx - w / 2) / (w * 0.55), (yy - h * 0.48) / (h * 0.55))
+    gl = np.clip(1 - r, 0, 1) ** 1.6
+    arr = np.array(vlak).astype(float)
+    for c in range(3):
+        arr[..., c] = arr[..., c] * (1 - 0.75 * gl) + COPPER[c] * 0.75 * gl
+    vlak = Image.fromarray(arr.astype(np.uint8))
+    d = ImageDraw.Draw(vlak)
+    cx, cy = w / 2, h * 0.48
+    for rr, a in [(h * 0.40, 70), (h * 0.47, 40)]:
+        d.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), outline=BONE + (a,), width=3)
+    wm = met_alpha(mark(int(h * 1.1)), 0.06)
+    vlak.alpha_composite(wm, (int(w - h * 0.75), int(h * 0.15)))
+    vlak.putalpha(masker)
+    img.alpha_composite(vlak)
+    ImageDraw.Draw(img).rounded_rectangle((0, 0, w - 1, h - 1), radius=48, outline=COPPER + (255,), width=4)
+    return img
+
+
+def stralen(w, h, hoek):
+    """Langzaam draaiende lichtstralen achter de Pokémon."""
+    img = Image.new('L', (w, h), 0)
+    d = ImageDraw.Draw(img)
+    cx, cy, R = w / 2, h * 0.48, max(w, h)
+    for k in range(12):
+        a0 = math.radians(hoek + k * 30)
+        a1 = a0 + math.radians(11)
+        d.polygon([(cx, cy), (cx + R * math.cos(a0), cy + R * math.sin(a0)), (cx + R * math.cos(a1), cy + R * math.sin(a1))], fill=34)
+    return img
 
 
 def label(tekst, kleur=COPPER, sz=34):
@@ -220,6 +274,13 @@ def deuntje(pad, n_letters):
     for m in (77, 81, 84, 89):
         plak(speeldoos(m, 1.6), T_AKK, 0.10)
     plak(bas(41, 1.0), T_AKK, 0.35)
+    # AFBEELDING: whoosh omhoog en sprankelend speeldoos-glissando
+    tw = np.arange(int(0.5 * SR)) / SR
+    r = np.convolve(rng.standard_normal(len(tw)), np.ones(6) / 6, mode='same')
+    plak(r * np.sin(np.pi * tw / tw[-1]) ** 2, T_OMHOOG, 0.2)
+    for i, m in enumerate([89, 93, 96, 101]):
+        plak(speeldoos(m, 0.9), T_BEELD + i * 0.05, 0.10)
+    plak(kick, T_BEELD, 0.4)
     k, b = T_AKK + beat, 1
     while k < IN_OUTRO - 0.05:
         plak(shaker, k, 0.06); plak(shaker, k + beat * 0.62, 0.08)
@@ -241,14 +302,15 @@ def deuntje(pad, n_letters):
         w.writeframes((mix * 32767).astype(np.int16).tobytes())
 
 
-def main(naam, hint, uit, seed=None):
+def main(naam, hint, uit, foto=None, seed=None):
     zorg_voor_fonts()
     letters = [c for c in naam.upper() if c.isalpha() or c in 'ÉÈ']
     n = len(letters)
     rng = np.random.default_rng(int(seed) if seed else sum(map(ord, naam)))
-    perm_a = hussel(n, rng, [])
-    perm_b = hussel(n, rng, [perm_a])  # perm[p] = welke letter op plek p staat
+    perm_a = hussel(letters, rng, [], moeilijk=False)
+    perm_b = hussel(letters, rng, [perm_a])  # perm[p] = welke letter op plek p staat; dit is de eindhusseling
     pos, sz, rijen = plekken(n)
+    pos_top, _, _ = plekken(n, RIJ_Y_TOP)
     bg, kp, ot = achtergrond(), kop(), outro()
     gew = [tegel(c, sz, 'gewoon') for c in letters]
     hnt = tegel(letters[0], sz, 'hint')
@@ -259,10 +321,25 @@ def main(naam, hint, uit, seed=None):
     l_antw = label('HET ANTWOORD')
     tellers = [teller(k) for k in (3, 2, 1)]
     onder = RIJ_Y + rijen * (sz + 30)
-    # waar staat letter i in elke fase
     plek_a = {perm_a[p]: p for p in range(n)}
     plek_b = {perm_b[p]: p for p in range(n)}
-    val_volg = list(range(n))  # tegels vallen links naar rechts in plek-volgorde
+    t_klaar = T_REVEAL + (n - 1) * REVEAL_STAP + 0.35
+    T_AKK = T_REVEAL + n * REVEAL_STAP + 0.15
+
+    # spotlightvlak en afbeelding
+    py = RIJ_Y_TOP + rijen * (sz + 30) + 20
+    ph = min(1400 - py, 860)
+    vlak = spotlight(PW, ph)
+    art = None
+    if foto:
+        art = Image.open(foto).convert('RGBA')
+        art = art.crop(art.getbbox())
+        sch = min((PW - 140) / art.width, (ph - 120) / art.height)
+        art = art.resize((int(art.width * sch), int(art.height * sch)), Image.LANCZOS)
+        schaduw = Image.new('RGBA', (art.width, 80), (0, 0, 0, 0))
+        ImageDraw.Draw(schaduw).ellipse((art.width * 0.15, 10, art.width * 0.85, 70), fill=(0, 0, 0, 120))
+        schaduw = schaduw.filter(ImageFilter.GaussianBlur(14))
+    vonken = [(rng.uniform(40, PW - 40), rng.uniform(40, ph - 40), rng.uniform(0, 6.28), rng.uniform(4, 9)) for _ in range(16)]
 
     wav = uit + '.wav'
     deuntje(wav, n)
@@ -271,18 +348,48 @@ def main(naam, hint, uit, seed=None):
         t = fi / FPS
         fr = bg.copy()
         weg = ease((t - UIT) / 0.4)
-        # kop
-        a = ease((t - 0.15) / 0.6) * (1 - weg)
+        om = ease((t - T_OMHOOG) / 0.5) if art is not None else 0.0
+        # kop (maakt plaats voor de afbeelding)
+        a = ease((t - 0.15) / 0.6) * (1 - weg) * (1 - om)
         if a > 0:
             laag = met_alpha(kp, a)
             fr.paste(laag, (0, int(110 + 40 * (1 - ease((t - 0.15) / 0.6)))), laag)
+        # spotlight + afbeelding
+        if art is not None and t >= T_OMHOOG + 0.1:
+            pv = ease((t - T_OMHOOG - 0.1) / 0.45) * (1 - weg)
+            if pv > 0:
+                laag = vlak.copy()
+                st = stralen(PW, ph, t * 14)
+                glans = Image.new('RGBA', (PW, ph), BONE + (0,))
+                glans.putalpha(Image.composite(st, Image.new('L', (PW, ph), 0), vlak.getchannel('A')))
+                laag.alpha_composite(glans)
+                dv = ImageDraw.Draw(laag)
+                for (vx, vy, ph0, sp) in vonken:
+                    k = (math.sin(t * sp + ph0) + 1) / 2
+                    r = 2 + 5 * k
+                    dv.line((vx - r * 2, vy, vx + r * 2, vy), fill=BONE + (int(200 * k),), width=2)
+                    dv.line((vx, vy - r * 2, vx, vy + r * 2), fill=BONE + (int(200 * k),), width=2)
+                pb_ = ease((t - T_BEELD) / 0.5)
+                if pb_ > 0:
+                    bounce = 1 + 0.12 * math.sin(math.pi * min(1, (t - T_BEELD) / 0.5)) * (1 - pb_ * 0.5)
+                    zweef = math.sin((t - T_BEELD) * 2.2) * 8
+                    s2 = (0.6 + 0.4 * pb_) * bounce
+                    a2 = art.resize((max(1, int(art.width * s2)), max(1, int(art.height * s2))), Image.LANCZOS)
+                    ax = (PW - a2.width) // 2
+                    ay = int(ph * 0.48 - a2.height / 2 + zweef)
+                    sc = met_alpha(schaduw.resize((a2.width, 80)), pb_)
+                    laag.alpha_composite(sc, (ax, min(ph - 80, ay + a2.height - 50)))
+                    laag.alpha_composite(met_alpha(a2, pb_), (ax, ay))
+                schaal = 0.92 + 0.08 * pv
+                lw, lh = int(PW * schaal), int(ph * schaal)
+                laag = met_alpha(laag.resize((lw, lh), Image.LANCZOS), pv)
+                fr.paste(laag, (PX + (PW - lw) // 2, int(py + (ph - lh) / 2 + 40 * (1 - pv) - 60 * weg)), laag)
         # tegels
         if weg < 1:
             for i in range(n):
                 pa, pb = plek_a[i], plek_b[i]
-                t_in = T_VAL + val_volg.index(pa) * VAL_STAP
+                t_in = T_VAL + pa * VAL_STAP
                 if t < t_in: continue
-                # positie: vallen, husselen (boog), onthullen (boog naar echte plek)
                 p_val = ease((t - t_in) / 0.28)
                 x, y = pos[pa]
                 y -= (1 - p_val) * 260
@@ -290,18 +397,17 @@ def main(naam, hint, uit, seed=None):
                 if h > 0:
                     x = pos[pa][0] + (pos[pb][0] - pos[pa][0]) * h
                     y = pos[pa][1] + (pos[pb][1] - pos[pa][1]) * h - math.sin(math.pi * h) * (120 if pb > pa else -120)
-                t_r = T_REVEAL + i * REVEAL_STAP
-                r = ease((t - t_r) / 0.35)
+                r = ease((t - T_REVEAL - i * REVEAL_STAP) / 0.35)
                 if r > 0:
                     x = pos[pb][0] + (pos[i][0] - pos[pb][0]) * r
                     y = pos[pb][1] + (pos[i][1] - pos[pb][1]) * r - math.sin(math.pi * r) * 150
-                # zacht wiebelen in de raadfase
+                if om > 0:
+                    y = pos[i][1] + (pos_top[i][1] - pos[i][1]) * om
                 if T_VAL + n * VAL_STAP + 0.3 < t < T_REVEAL and not (T_HUSSEL - 0.05 < t < T_HUSSEL + 0.6):
                     y += math.sin(t * 3.2 + i * 1.3) * 5
                 if r >= 0.5: img = goed[i]
                 elif i == 0 and t >= T_HINT2: img = hnt
                 else: img = gew[i]
-                # kleine pop bij hint 2 en bij omdraaien
                 s = 1.0
                 if i == 0 and T_HINT2 <= t < T_HINT2 + 0.3: s += 0.12 * math.sin(math.pi * (t - T_HINT2) / 0.3)
                 if 0 < r < 1: s += 0.1 * math.sin(math.pi * r)
@@ -309,7 +415,7 @@ def main(naam, hint, uit, seed=None):
                     k = int(sz * s); img = img.resize((k, k), Image.LANCZOS); x -= (k - sz) / 2; y -= (k - sz) / 2
                 laag = met_alpha(img, p_val * (1 - weg))
                 fr.paste(laag, (int(x), int(y - 60 * weg)), laag)
-        # labels onder de tegels
+        # labels
         if t >= T_REVEAL + 0.2:
             lb, la = l_antw, ease((t - T_REVEAL - 0.2) / 0.4)
         elif t >= T_HINT2:
@@ -320,8 +426,10 @@ def main(naam, hint, uit, seed=None):
             lb, la = l_raad, ease((t - (T_VAL + n * VAL_STAP + 0.2)) / 0.4)
         la *= (1 - weg)
         if la > 0:
+            ly_r = onder + 30 + 20 * (1 - la)
+            ly = ly_r + (RIJ_Y_TOP - 80 - ly_r) * om
             laag = met_alpha(lb, la)
-            fr.paste(laag, (0, int(onder + 30 + 20 * (1 - la))), laag)
+            fr.paste(laag, (0, int(ly - 60 * weg)), laag)
         # aftellen
         for i, tt in enumerate(T_TEL):
             eind = T_TEL[i + 1] if i < 2 else T_REVEAL
@@ -330,12 +438,9 @@ def main(naam, hint, uit, seed=None):
                 k = max(1, int(220 * (0.7 + 0.3 * p)))
                 c = met_alpha(tellers[i].resize((k, k), Image.LANCZOS), p)
                 fr.paste(c, ((W - 60 - k) // 2, onder + 160 + (220 - k) // 2), c)
-        # flits bij onthulling
-        T_AKK = T_REVEAL + n * REVEAL_STAP + 0.15
         fl = max(0.0, 1 - (t - T_AKK) / 0.3) * 0.25
         if t >= T_AKK and fl > 0:
             fr = Image.blend(fr, Image.new('RGB', (W, H), BONE), fl)
-        # outro
         p = ease((t - IN_OUTRO) / 0.7)
         if p > 0:
             laag = met_alpha(ot, p)
@@ -346,4 +451,4 @@ def main(naam, hint, uit, seed=None):
 
 
 if __name__ == '__main__':
-    main(*sys.argv[1:5])
+    main(*sys.argv[1:6])
