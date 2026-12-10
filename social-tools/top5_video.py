@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Maakt de zaterdagvideo 'Top 5 chase cards' voor PullDistrict (1080x1920, 30 fps, met geluid).
-Intro met setlogo, aftellen van 5 naar 1 (kaart + naam + Cardmarket NM-prijs), outro.
+Ongeveer 30 seconden: intro met setlogo, aftellen van 5 naar 1 (kaart + naam + Cardmarket NM-prijs), outro.
 Gebruik:
   python3 top5_video.py SETLOGO.png "SETNAAM" "PRIJSMAAND" uit.mp4 \
       FOTO1 "NAAM1" "NR1" PRIJS1  FOTO2 "NAAM2" "NR2" PRIJS2  ...  FOTO5 "NAAM5" "NR5" PRIJS5
@@ -16,10 +16,10 @@ import beurzen_video as bv
 from beurzen_video import (W, H, FPS, INK, INK2, COPPER, BONE, MUTED, font, ease, spaced, mark, met_alpha,
                            achtergrond, ffmpeg_pipe, zorg_voor_fonts)
 
-DUUR = 15.0
-T_START = 2.0            # eerste kaart (#5)
-STAP = 2.1               # tijd per kaart
-T_OUTRO = T_START + 5 * STAP   # 12.5
+DUUR = 30.0
+T_START = 2.5            # eerste kaart (#5)
+STAP = 5.0               # tijd per kaart (Tom: lang genoeg om de art te bekijken)
+T_OUTRO = T_START + 5 * STAP   # 27.5
 KH = 700                 # kaarthoogte
 KY = 470                 # bovenkant kaart
 LX0, LX1 = 80, 940       # veilige marges (links 80, rechts 140)
@@ -282,9 +282,9 @@ def main(setlogo, setnaam, maand, uit, *kaarten):
             KX = LX1 - cw - 10
             xo = int(520 * (1 - pin)) - int(520 * pout)
             # nummer 1: lichte puls
-            sc = 1.0
+            sc = 1 + 0.05 * max(0.0, min(1.0, (t - t0) / STAP))  # langzaam inzoomen
             if it_['n'] == 1:
-                sc = 1 + 0.035 * max(0, 1 - abs(t - t0 - 0.75) / 0.35)
+                sc += 0.035 * max(0, 1 - abs(t - t0 - 0.75) / 0.35)
             kk_, ss_ = k, sch
             if sc != 1.0:
                 kk_ = k.resize((int(cw * sc), int(KH * sc)), Image.LANCZOS)
