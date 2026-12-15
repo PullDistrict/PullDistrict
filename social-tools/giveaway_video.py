@@ -100,13 +100,17 @@ def outro():
     f = font('Archivo', 140, 900, 118)
     tw = d.textlength('SUCCES!', font=f)
     d.text(((W - tw) / 2, 230), 'SUCCES!', font=f, fill=COPPER)
-    fm = font('JetBrainsMono', 32, 700)
-    t = '@PULL_DISTRICT · @PULLDISTRICT'
-    tw = sum(d.textlength(c, font=fm) + 4 for c in t)
-    spaced(d, ((W - tw) / 2, 430), t, fm, MUTED, 4)
-    fw = font('Archivo', 52, 800, 110)
+    fl, fh = font('JetBrainsMono', 28, 700), font('InterTight', 46, 700)
+    for i, (plat, handle) in enumerate([('INSTAGRAM', '@Pull_District'), ('TIKTOK', '@PullDistrict')]):
+        y = 420 + i * 70
+        lw = sum(d.textlength(c, font=fl) + 4 for c in plat)
+        hw = d.textlength(handle, font=fh)
+        x = (W - (lw + 24 + hw)) / 2
+        spaced(d, (x, y + 12), plat, fl, MUTED, 4)
+        d.text((x + lw + 24, y), handle, font=fh, fill=BONE)
+    fw = font('Archivo', 44, 800, 110)
     tw = d.textlength('pulldistrict.nl', font=fw)
-    d.text(((W - tw) / 2, 510), 'pulldistrict.nl', font=fw, fill=BONE)
+    d.text(((W - tw) / 2, 590), 'pulldistrict.nl', font=fw, fill=COPPER)
     return img
 
 
