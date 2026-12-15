@@ -2,7 +2,9 @@
 """Maakt de maandagvideo 'Connecting artworks' voor PullDistrict (1080x1920, 30 fps, met geluid).
 Kaart 1 komt in beeld, kaart 2 schuift ernaast, de artworks klikken aan elkaar en de camera zoomt in op de naad.
 Gebruik:
-  python3 connect_video.py LINKS.png "NAAM LINKS" "NR LINKS" RECHTS.png "NAAM RECHTS" "NR RECHTS" "SET" uit.mp4
+  python3 connect_video.py LINKS.png "NAAM LINKS" "NR LINKS" RECHTS.png "NAAM RECHTS" "NR RECHTS" "SET" uit.mp4 [ZY] [ZOOM] ["KOP1|KOP2"]
+  ZY = hoogte van het zoompunt op de kaart (0 boven, 1 onder, standaard 0.5); bij oude kaarten met een artvak bijv. 0.3.
+  ZOOM = inzoomfactor (standaard 1.45). KOP = openingstitel, standaard "DIT BOS|LOOPT DOOR...".
   bijv. ... deerling.png "Deerling" "165/162" sawsbuck.png "Sawsbuck" "166/162" "Temporal Forces" social/connecting-2026-12-14.mp4
 De kaartfoto's komen altijd uit Toms Google Drive. Vereist: Python 3, Pillow, numpy, ffmpeg.
 Hergebruikt beurzen_video.py (huisstijl); eigen maandag-deuntje.
@@ -186,7 +188,9 @@ def geluid(pad):
         w.writeframes((mix * 32767).astype(np.int16).tobytes())
 
 
-def main(f1, naam1, nr1, f2, naam2, nr2, setnaam, uit):
+def main(f1, naam1, nr1, f2, naam2, nr2, setnaam, uit, zy='0.5', zoom='1.45', kop='DIT BOS|LOOPT DOOR...'):
+    zy, zoom = float(zy), float(zoom)
+    kop1, kop2 = kop.split('|')
     zorg_voor_fonts()
     k1, k2 = kaartlaag(f1), kaartlaag(f2)
     c1, c2 = k1.width, k2.width
@@ -195,7 +199,7 @@ def main(f1, naam1, nr1, f2, naam2, nr2, setnaam, uit):
     X1 = MX - (c1 + c2) // 2
     X2 = X1 + c1
     bg, lb, ot = achtergrond(), logo_balk(), outro()
-    t1 = titel('CONNECTING ARTWORKS', 'DIT BOS', 'LOOPT DOOR...')
+    t1 = titel('CONNECTING ARTWORKS', kop1, kop2)
     t2 = titel('CONNECTING ARTWORKS', 'TWEE KAARTEN,', 'EEN ARTWORK')
     l1, l2, sl = naamlabel(naam1, nr1), naamlabel(naam2, nr2), setlabel(setnaam)
     LY = KY + KH + 40
@@ -245,10 +249,12 @@ def main(f1, naam1, nr1, f2, naam2, nr2, setnaam, uit):
                 for breedte, alpha in ((18, 60), (8, 140), (4, 255)):
                     d.line((X2, KY, X2, y_eind), fill=COPPER + (int(alpha * vervaag),), width=breedte)
         # zoom op de naad
-        z = 1 + 0.45 * ease((t - T_ZOOM) / 3.6) * (1 - ease((t - 10.2) / 0.9))
+        z = 1 + (zoom - 1) * ease((t - T_ZOOM) / 3.6) * (1 - ease((t - 9.9) / 0.9))
         if z > 1.001:
-            cx, cy = X2, KY + KH // 2       # dit punt (de naad) blijft op zijn plek
-            bx, by = cx - cx / z, cy - cy / z
+            cx, cy = X2, KY + int(KH * zy)      # zoompunt: de naad
+            v = (z - 1) / (zoom - 1)          # het zoompunt schuift naar het midden van het beeld
+            tx, ty = cx + (MX - cx) * v, cy + (1000 - cy) * v
+            bx, by = cx - tx / z, cy - ty / z
             laag = laag.resize((W, H), Image.LANCZOS, box=(bx, by, bx + W / z, by + H / z))
         if weg > 0:
             laag = met_alpha(laag, 1 - weg)
@@ -258,7 +264,7 @@ def main(f1, naam1, nr1, f2, naam2, nr2, setnaam, uit):
             fr = Image.blend(fr, Image.new('RGB', (W, H), BONE), 0.25 * (1 - (t - T_KLIK) / 0.25))
         # namen en set onder de kaarten (na de klik, verdwijnen tijdens de zoom)
         a = ease((t - T_KLIK - 0.3) / 0.4) * (1 - ease((t - T_ZOOM - 0.4) / 0.4))
-        a = max(a, ease((t - 10.2) / 0.5)) * (1 - weg) if t >= T_KLIK else 0
+        a = max(a, ease((t - 10.8) / 0.4)) * (1 - weg) if t >= T_KLIK else 0
         if a > 0:
             for img, cx in ((l1, X1 + c1 // 2), (l2, X2 + c2 // 2)):
                 l = met_alpha(img, a); fr.paste(l, (cx - 215, LY + dy), l)
@@ -272,4 +278,4 @@ def main(f1, naam1, nr1, f2, naam2, nr2, setnaam, uit):
 
 
 if __name__ == '__main__':
-    main(*sys.argv[1:9])
+    main(*sys.argv[1:12])
