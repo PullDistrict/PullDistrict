@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Maakt een giveaway-video voor PullDistrict (1080x1920, 30 fps, 15 s, met eigen geluid).
-Mijlpaal-teller, foto van de prijs, de stappen om mee te doen en een outro.
+Energiek: stuiterende GIVEAWAY-titel, tromgeroffel naar de mijlpaal, confetti, prijs, stappen, outro.
 Gebruik:
   python3 giveaway_video.py FOTO.jpg "MIJLPAAL" "PRIJS REGEL 1" "PRIJS REGEL 2" "DEADLINE" uit.mp4 ["WINNAAR"]
-  bijv. ... box.jpg 100 "GEM VOL 7" "BOOSTER BOX" "MEEDOEN T/M ZO 20 DEC" social/giveaway-2026-12-16.mp4 "WINNAAR BEKEND WO 23 DEC"
+  bijv. ... box.jpg 100 "GEM VOL 7" "BOOSTER BOX" "MEEDOEN T/M DI 22 DEC" social/giveaway-2026-12-16.mp4 "WINNAAR BEKEND WO 23 DEC"
 De foto komt altijd uit Toms Google Drive. Vereist: Python 3, Pillow, numpy, ffmpeg.
-Hergebruikt beurzen_video.py (huisstijl, geluid, ffmpeg_pipe).
+Hergebruikt beurzen_video.py (huisstijl, ffmpeg_pipe); eigen vrolijk geluid op 124 BPM.
 """
 import sys, os
 from PIL import Image, ImageDraw, ImageOps, ImageFilter
@@ -17,9 +17,10 @@ from beurzen_video import (W, H, FPS, INK, INK2, COPPER, BONE, MUTED, font, ease
 
 DUUR = 15.0
 bv.DUUR = DUUR                       # geluid() gebruikt de duur uit beurzen_video
-T_TEL0, T_TEL1 = 0.9, 2.6            # teller 0 -> mijlpaal
-T_FOTO, T_STAP0, T_STAPDT = 3.6, 7.2, 0.8
-UIT, IN_OUTRO = 11.4, 11.9
+T_TEL0, T_TEL1 = 1.4, 3.3            # teller 0 -> mijlpaal (tromgeroffel)
+T_FOTO, T_STAP0, T_STAPDT = 4.3, 7.4, 0.7
+UIT, IN_OUTRO = 11.6, 12.0
+BPM = 124
 LX0, LX1 = 80, 940
 
 
@@ -34,22 +35,30 @@ def kop():
 
 
 def titel(mijlpaal, n):
-    """GIVEAWAY + teller 'n VOLGERS'."""
-    img = Image.new('RGBA', (W, 420), (0, 0, 0, 0))
+    """Teller 'n VOLGERS' met 'BEDANKT VOOR' erboven."""
+    img = Image.new('RGBA', (W, 330), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    spaced(d, (80, 0), 'BEDANKT VOOR', font('JetBrainsMono', 30, 700), COPPER, 9)
+    spaced(d, (80, 0), 'BEDANKT VOOR', font('JetBrainsMono', 34, 700), COPPER, 9)
     fg = font('Archivo', 196, 900, 108)
-    d.text((66, 30), str(n), font=fg, fill=COPPER)
+    d.text((66, 40), str(n), font=fg, fill=COPPER)
     gx = 66 + d.textlength(str(mijlpaal), font=fg) + 30
-    d.text((gx, 150), 'VOLGERS', font=font('Archivo', 66, 900, 112), fill=BONE)
+    d.text((gx, 160), 'VOLGERS', font=font('Archivo', 66, 900, 112), fill=BONE)
     return img
 
 
-def giveaway_label():
-    img = Image.new('RGBA', (W, 170), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    d.text((74, 0), 'GIVEAWAY', font=font('Archivo', 126, 900, 112), fill=BONE)
-    return img
+def letters_giveaway(size=136):
+    """Losse letters van GIVEAWAY met koperen schaduw, voor de stuiter-animatie."""
+    f = font('Archivo', size, 900, 112)
+    d0 = ImageDraw.Draw(Image.new('RGBA', (10, 10)))
+    uit, x = [], 0
+    for ch in 'GIVEAWAY':
+        w = int(d0.textlength(ch, font=f)) + 14
+        img = Image.new('RGBA', (w, size + 40), (0, 0, 0, 0))
+        d = ImageDraw.Draw(img)
+        d.text((8, 10), ch, font=f, fill=COPPER)
+        d.text((0, 0), ch, font=f, fill=BONE)
+        uit.append((img, x)); x += w - 14
+    return uit, x
 
 
 def foto_kaart(pad, regel1, regel2):
@@ -116,23 +125,24 @@ def ster(d, x, y, r, a):
                (x - r * 0.18, y + r * 0.18), (x - r, y), (x - r * 0.18, y - r * 0.18)], fill=k)
 
 
-def feest_laag(t, confetti, burst, t_burst, sterren):
+def feest_laag(t, confetti, bursts, sterren, dicht=1.0):
     laag = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(laag)
     for c in confetti:
         y = (c['y0'] + c['v'] * t) % (H + 100) - 50
         x = c['x'] + c['zw'] * np.sin(c['fz'] * t + c['rot'])
         snipper(d, x, y, c['w'], c['h'] * abs(np.cos(c['rot'] + c['vr'] * t * 0.5)) + 1, c['rot'] + c['vr'] * t * 0.3,
-                c['kleur'], c['a'])
-    dt = t - t_burst
-    if 0 <= dt < 3.0:
-        a = 1 - max(0, dt - 1.8) / 1.2
-        for b in burst:
-            x = b['cx'] + b['vx'] * dt * 0.9
-            y = b['cy'] + b['vy'] * dt + 900 * dt * dt
-            snipper(d, x, y, b['w'], b['h'], b['rot'] + b['vr'] * dt, b['kleur'], a)
+                c['kleur'], c['a'] * dicht)
+    for burst, t_b in bursts:
+        dt = t - t_b
+        if 0 <= dt < 2.6:
+            a = 1 - max(0, dt - 1.6) / 1.0
+            for b in burst:
+                x = b['cx'] + b['vx'] * dt * 0.9
+                y = b['cy'] + b['vy'] * dt + 1100 * dt * dt
+                snipper(d, x, y, b['w'], b['h'], b['rot'] + b['vr'] * dt, b['kleur'], a)
     for (sx, sy, r, fase) in sterren:
-        a = max(0, np.sin(t * 2.2 + fase)) ** 3 * 0.9
+        a = max(0, np.sin(t * 3.0 + fase)) ** 3 * 0.95
         if a > 0.02: ster(d, sx, sy, r * (0.6 + 0.4 * a), a)
     return laag
 
@@ -197,72 +207,191 @@ def outro():
     return img
 
 
+# ---------- geluid: vrolijk en energiek, zelf gemaakt ----------
+SR = 44100
+
+
+def geluid_feest(pad, t_pops, t_kraak, t_rof, t_riser, t_chime, t_hoorn):
+    import wave
+    n = int(SR * DUUR); t = np.arange(n) / SR
+    mix = np.zeros(n); rng = np.random.default_rng(9)
+    beat = 60 / BPM
+
+    def plak(sig, start, gain):
+        i = int(start * SR); j = min(n, i + len(sig))
+        if 0 <= i < n: mix[i:j] += sig[:j - i] * gain
+
+    def env(dur, k): tt = np.arange(int(dur * SR)) / SR; return tt, np.exp(-tt * k)
+    tk, ek = env(0.3, 11)
+    kick = np.sin(2 * np.pi * np.cumsum(50 + 120 * np.exp(-tk * 35)) / SR) * ek
+    tc, ec = env(0.18, 26)
+    clap = sum(np.roll(rng.standard_normal(len(tc)) * ec, int(k * 0.011 * SR)) for k in range(3)) / 2
+    th, eh = env(0.05, 80); hat = np.diff(rng.standard_normal(len(th) + 1)) * eh
+    to, eo = env(0.22, 14); ohat = np.diff(rng.standard_normal(len(to) + 1)) * eo
+    # crash
+    tcr, ecr = env(2.2, 2.2); crash = np.diff(rng.standard_normal(len(tcr) + 1)) * ecr
+    # beat vanaf het begin, tijdens tromgeroffel alleen hihats
+    k, b = 0.0, 0
+    while k < DUUR - 0.8:
+        rof = t_rof[0] <= k < t_rof[1]
+        if not rof:
+            plak(kick, k, 0.6)
+            if b % 2 == 1: plak(clap, k, 0.22)
+            plak(ohat, k + beat / 2, 0.06)
+        plak(hat, k, 0.05); plak(hat, k + beat / 4, 0.03); plak(hat, k + 3 * beat / 4, 0.03)
+        k += beat; b += 1
+    # bas en akkoordstoten: C - G - Am - F, majeur en vrolijk
+    grond = [65.41, 98.0, 110.0, 87.31]
+    akk = [[261.6, 329.6, 392.0], [246.9, 293.7, 392.0], [261.6, 329.6, 440.0], [261.6, 349.2, 440.0]]
+    k, b = 0.0, 0
+    while k < DUUR - 0.8:
+        i = (b // 4) % 4
+        if not (t_rof[0] <= k < t_rof[1]):
+            tb, eb = env(beat * 0.45, 6)
+            plak(np.sign(np.sin(2 * np.pi * grond[i] * tb)) * eb * 0.5 + np.sin(2 * np.pi * grond[i] * tb) * eb, k + beat / 2, 0.16)
+            if b % 2 == 0:
+                ts, es = env(0.16, 18)
+                stab = sum(((ts * f) % 1 * 2 - 1) for f in akk[i])
+                stab = np.convolve(stab, np.ones(8) / 8, mode='same') * es
+                plak(stab, k + (beat * 0.75 if b % 4 == 2 else 0), 0.05)
+        k += beat; b += 1
+    # tromgeroffel dat versnelt en aanzwelt
+    tr, er = env(0.07, 40); slag = (rng.standard_normal(len(tr)) * 0.7 + np.sin(2 * np.pi * 200 * tr)) * er
+    s = t_rof[0]
+    while s < t_rof[1]:
+        q = (s - t_rof[0]) / (t_rof[1] - t_rof[0])
+        plak(slag, s, 0.12 + 0.25 * q)
+        s += 0.11 - 0.07 * q
+    for tk_ in t_kraak:
+        plak(crash, tk_, 0.22); plak(kick, tk_, 0.8)
+        tb, eb = env(0.9, 4); plak(np.sin(2 * np.pi * np.cumsum(40 + 30 * np.exp(-tb * 8)) / SR) * eb, tk_, 0.5)
+    # riser voor de prijs
+    for tr_ in t_riser:
+        dur = 1.0; tt = np.arange(int(dur * SR)) / SR
+        ruis = rng.standard_normal(len(tt))
+        kern = np.ones(6) / 6
+        r = np.convolve(ruis, kern, mode='same') * (tt / dur) ** 2
+        r += 0.3 * np.sin(2 * np.pi * np.cumsum(300 + 1500 * (tt / dur) ** 2) / SR) * (tt / dur) ** 2
+        plak(r, tr_ - dur, 0.12)
+    # sprankelend belletjes-arpeggio bij de prijs
+    for tc_ in t_chime:
+        for j, f in enumerate([1046.5, 1318.5, 1568.0, 2093.0, 2637.0]):
+            tb, eb = env(0.8, 5)
+            plak((np.sin(2 * np.pi * f * tb) + 0.3 * np.sin(2 * np.pi * 2 * f * tb)) * eb, tc_ + j * 0.06, 0.07)
+    # pop bij elke stap, steeds hoger
+    for j, tp in enumerate(t_pops):
+        tb, eb = env(0.18, 22)
+        f0 = 500 * 1.26 ** j
+        plak(np.sin(2 * np.pi * np.cumsum(f0 * 2.2 * np.exp(-tb * 25) + f0) / SR) * eb, tp, 0.3)
+        tb, eb = env(0.35, 9)
+        plak(np.sin(2 * np.pi * f0 * 2 * tb) * eb, tp + 0.05, 0.08)
+    # feestelijke toeter
+    for th_ in t_hoorn:
+        tb = np.arange(int(0.7 * SR)) / SR
+        f = 440 + 220 * np.minimum(1, tb / 0.12) + 12 * np.sin(2 * np.pi * 7 * tb)
+        toet = ((np.cumsum(f) / SR) % 1 * 2 - 1) * np.minimum(1, tb / 0.03) * np.exp(-np.maximum(0, tb - 0.4) * 10)
+        plak(np.convolve(toet, np.ones(5) / 5, mode='same'), th_, 0.09)
+    mix *= np.minimum(1, (DUUR - t) / 0.8) * np.minimum(1, t / 0.02)
+    mix = np.tanh(mix * 1.5) * 0.85
+    with wave.open(pad, 'wb') as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((mix * 32767).astype(np.int16).tobytes())
+
+
+def stuiter(x):
+    """0..1 met overshoot (back-out)."""
+    x = max(0.0, min(1.0, x)); c = 2.2
+    return 1 + (c + 1) * (x - 1) ** 3 + c * (x - 1) ** 2
+
+
+def schaal_plak(fr, laag, cx, cy, s, a=1.0):
+    if s <= 0.01 or a <= 0.01: return
+    l = laag.resize((max(1, int(laag.width * s)), max(1, int(laag.height * s))), Image.BILINEAR) if s != 1 else laag
+    l = met_alpha(l, a)
+    fr.paste(l, (int(cx - l.width / 2), int(cy - l.height / 2)), l)
+
+
 def main(foto, mijlpaal, regel1, regel2, deadline, uit, winnaar=''):
     zorg_voor_fonts()
     mijlpaal = int(mijlpaal)
-    bg, kp, ga, ot = achtergrond(), kop(), giveaway_label(), outro()
+    bg, kp, ot = achtergrond(), kop(), outro()
+    letters, lw = letters_giveaway()
     fk = foto_kaart(foto, regel1, regel2)
+    win = Image.new('RGBA', (W, 60), (0, 0, 0, 0))
+    spaced(ImageDraw.Draw(win), (82, 0), 'WIN DEZE BOX!', font('JetBrainsMono', 38, 700), COPPER, 9)
     stappen = [stap(1, 'Volg ons op Instagram én TikTok'), stap(2, 'Tag 3 vrienden in de comments'),
                stap(3, 'Like deze video')]
     dl = deadline_balk(deadline, winnaar)
-    tellers = {}
-    confetti, burst = maak_confetti(), maak_burst()
+    confetti = maak_confetti(90)
     rng = np.random.default_rng(11)
-    sterren = [(rng.uniform(60, W - 60), rng.uniform(250, 1500), rng.uniform(14, 30), rng.uniform(0, 6.3)) for _ in range(14)]
+    sterren = [(rng.uniform(60, W - 60), rng.uniform(200, 1500), rng.uniform(16, 34), rng.uniform(0, 6.3)) for _ in range(18)]
     T_STAPPEN = [T_STAP0 + i * T_STAPDT for i in range(3)]
-    T_DL = T_STAPPEN[-1] + 0.8
-
+    T_DL = T_STAPPEN[-1] + 0.7
+    bursts = [(maak_burst(70, 1, 540, 330), 0.25), (maak_burst(80, 5, 330, 700), T_TEL1),
+              (maak_burst(60, 8, 540, 750), T_FOTO + 0.1), (maak_burst(90, 2, 540, 900), IN_OUTRO)]
+    tellers = {}
     wav = uit + '.wav'
-    tik_t = [T_TEL0 + i * (T_TEL1 - T_TEL0) / 10 for i in range(10)]
-    bv.geluid(wav, [0.6, T_FOTO] + T_STAPPEN + [IN_OUTRO], IN_OUTRO, tik_t + T_STAPPEN,
-              [T_TEL1 + 0.05, T_FOTO + 0.5])
+    geluid_feest(wav, T_STAPPEN + [T_DL], [0.2, T_TEL1, IN_OUTRO], (T_TEL0, T_TEL1), [T_FOTO],
+                 [T_FOTO + 0.05], [T_TEL1 + 0.05, IN_OUTRO + 0.1])
     ff = ffmpeg_pipe(uit, wav)
+    beat = 60 / BPM
     for fi in range(int(DUUR * FPS)):
         t = fi / FPS
+        # schok bij de knallen
+        schok = 0
+        for tk_ in (0.2, T_TEL1, IN_OUTRO):
+            if 0 <= t - tk_ < 0.25: schok = max(schok, (1 - (t - tk_) / 0.25) * 14)
         fr = bg.copy()
-        fr.paste(*(lambda l: (l, (0, 0), l))(feest_laag(t, confetti, burst, T_TEL1, sterren)))
-        weg = ease((t - UIT) / 0.5)
-        a = ease((t - 0.2) / 0.6) * (1 - weg)
-        if a > 0:
-            laag = met_alpha(kp, a)
-            fr.paste(laag, (0, int(90 - 60 * weg)), laag)
-        # fase 1: GIVEAWAY + teller, schuift weg als de foto komt
-        f1 = 1 - ease((t - (T_FOTO - 0.3)) / 0.5)
-        if f1 > 0 and t >= 0.4:
-            p = ease((t - 0.4) / 0.5)
-            laag = met_alpha(ga, p * f1)
-            fr.paste(laag, (int(80 * (1 - p)), int(400 - 80 * (1 - f1))), laag)
-            n = round(mijlpaal * ease((t - T_TEL0) / (T_TEL1 - T_TEL0))) if t >= T_TEL0 else 0
+        flits = max([0] + [1 - (t - tk_) / 0.18 for tk_ in (0.2, T_TEL1) if 0 <= t - tk_ < 0.18])
+        if flits > 0: fr = Image.blend(fr, Image.new('RGB', (W, H), COPPER), 0.35 * flits)
+        fl = feest_laag(t, confetti, bursts, sterren)
+        fr.paste(fl, (0, 0), fl)
+        weg = ease((t - UIT) / 0.4)
+        dx = int(schok * np.sin(t * 90)); dy = int(schok * np.cos(t * 77))
+        if weg < 1:
+            a = ease((t - 0.0) / 0.3) * (1 - weg)
+            laag = met_alpha(kp, a); fr.paste(laag, (dx, 60 + dy), laag)
+        # GIVEAWAY: letters stuiteren erin, daarna golf en puls op de beat
+        if weg < 1:
+            puls = 1 + 0.05 * max(0, 1 - ((t % beat) / beat) * 4)
+            x0 = (W - lw) / 2
+            for i, (img, lx) in enumerate(letters):
+                p = (t - 0.2 - i * 0.05) / 0.35
+                if p <= 0: continue
+                s = stuiter(p) * puls
+                golf = 10 * np.sin(t * 6 - i * 0.7) if t > 1.0 else 0
+                schaal_plak(fr, img, x0 + lx + img.width / 2 + dx, 320 + golf + dy - 40 * weg, s, 1 - weg)
+        # fase 1: teller
+        f1 = 1 - ease((t - (T_FOTO - 0.3)) / 0.4)
+        if f1 > 0 and t >= T_TEL0 - 0.3:
+            n = round(mijlpaal * ((t - T_TEL0) / (T_TEL1 - T_TEL0)) ** 1.6) if t >= T_TEL0 else 0
+            n = min(n, mijlpaal)
             if n not in tellers: tellers[n] = titel(mijlpaal, n)
-            c = tellers[n]
-            if t >= T_TEL1:
-                s = 1 + 0.08 * (1 - ease((t - T_TEL1) / 0.35))
-                if s != 1: c = c.resize((int(W * s), int(420 * s)), Image.LANCZOS)
-            laag = met_alpha(c, f1 * ease((t - T_TEL0 + 0.3) / 0.3))
-            fr.paste(laag, (int(-(laag.width - W) * 0.1), int(600 - (laag.height - 420) / 2 - 80 * (1 - f1))), laag)
-        # fase 2: foto van de prijs (bovenaan), krimpt als de stappen komen
-        p = ease((t - T_FOTO) / 0.7)
+            s = 1 + 0.18 * (1 - ease((t - T_TEL1) / 0.4)) if t >= T_TEL1 else 1
+            schaal_plak(fr, tellers[n], W / 2 + dx, 470 + 165 + dy - 60 * (1 - f1), s, f1 * ease((t - T_TEL0 + 0.3) / 0.3))
+        # fase 2: prijs stuitert erin, krimpt later
+        p = (t - T_FOTO) / 0.5
         if p > 0 and weg < 1:
-            krimp = ease((t - (T_STAP0 - 0.6)) / 0.6)
-            s = (0.92 + 0.08 * p) * (1 - 0.45 * krimp)
-            laag = fk.resize((int(fk.width * s), int(fk.height * s)), Image.LANCZOS)
-            laag = met_alpha(laag, p * (1 - weg))
-            y = int(300 + 60 * (1 - p) - 30 * krimp - 60 * weg)
-            fr.paste(laag, (80, y), laag)
-        # fase 3: stappen + deadline
+            krimp = ease((t - (T_STAP0 - 0.5)) / 0.5)
+            wiebel = 0.03 * np.sin(t * 7) * (1 - krimp)
+            s = stuiter(p) * (1 - 0.55 * krimp) * (1 + wiebel)
+            a = min(1, p * 3) * (1 - weg)
+            wa = a * (1 - krimp)
+            if wa > 0:
+                l = met_alpha(win, wa); fr.paste(l, (dx, 430 + dy), l)
+            hoog = fk.height * s
+            schaal_plak(fr, fk, 80 + fk.width * s / 2 + dx, 500 + hoog / 2 - 20 * krimp + dy - 40 * weg, s, a)
+        # fase 3: stappen ploppen erin
         for i, st in enumerate(stappen):
-            p = ease((t - T_STAPPEN[i]) / 0.5)
+            p = (t - T_STAPPEN[i]) / 0.35
             if p <= 0 or weg >= 1: continue
-            laag = met_alpha(st, p * (1 - weg))
-            fr.paste(laag, (int(80 + 160 * (1 - p)), int(790 + i * 150 - 60 * weg)), laag)
-        p = ease((t - T_DL) / 0.5)
+            s = stuiter(p)
+            schaal_plak(fr, st, LX0 + st.width / 2 + dx, 890 + i * 150 + 60 + dy - 40 * weg, s, min(1, p * 2) * (1 - weg))
+        p = (t - T_DL) / 0.35
         if p > 0 and weg < 1:
-            laag = met_alpha(dl, p * (1 - weg))
-            fr.paste(laag, (0, int(1250 + 30 * (1 - p) - 60 * weg)), laag)
-        p = ease((t - IN_OUTRO) / 0.7)
+            schaal_plak(fr, dl, W / 2 + dx, 1345 + 60 + dy - 40 * weg, stuiter(p), min(1, p * 2) * (1 - weg))
+        p = (t - IN_OUTRO) / 0.45
         if p > 0:
-            laag = met_alpha(ot, p)
-            fr.paste(laag, (0, int(560 + 50 * (1 - p))), laag)
+            schaal_plak(fr, ot, W / 2 + dx, 560 + 320 + dy, stuiter(p), min(1, p * 2))
         ff.stdin.write(fr.tobytes())
     ff.stdin.close(); ff.wait()
     os.remove(wav)
