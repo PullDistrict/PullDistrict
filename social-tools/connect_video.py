@@ -5,6 +5,8 @@ Gebruik:
   python3 connect_video.py LINKS.png "NAAM LINKS" "NR LINKS" RECHTS.png "NAAM RECHTS" "NR RECHTS" "SET" uit.mp4 [ZY] [ZOOM] ["KOP1|KOP2"]
   ZY = hoogte van het zoompunt op de kaart (0 boven, 1 onder, standaard 0.5); bij oude kaarten met een artvak bijv. 0.3.
   ZOOM = inzoomfactor (standaard 1.45). KOP = openingstitel, standaard "DIT BOS|LOOPT DOOR...".
+  ART = "x0,y0,x1,y1" (fracties van de kaart): knip bij kaarten met een artvak beide artvakken uit en toon ze
+        als een doorlopend panorama in plaats van de zoom, bijv. "0.093,0.125,0.907,0.491" voor oude kaarten.
   bijv. ... deerling.png "Deerling" "165/162" sawsbuck.png "Sawsbuck" "166/162" "Temporal Forces" social/connecting-2026-12-14.mp4
 De kaartfoto's komen altijd uit Toms Google Drive. Vereist: Python 3, Pillow, numpy, ffmpeg.
 Hergebruikt beurzen_video.py (huisstijl); eigen maandag-deuntje.
@@ -188,11 +190,35 @@ def geluid(pad):
         w.writeframes((mix * 32767).astype(np.int16).tobytes())
 
 
-def main(f1, naam1, nr1, f2, naam2, nr2, setnaam, uit, zy='0.5', zoom='1.45', kop='DIT BOS|LOOPT DOOR...'):
+def main(f1, naam1, nr1, f2, naam2, nr2, setnaam, uit, zy='0.5', zoom='1.45', kop='DIT BOS|LOOPT DOOR...', art=''):
     zy, zoom = float(zy), float(zoom)
     kop1, kop2 = kop.split('|')
     zorg_voor_fonts()
     k1, k2 = kaartlaag(f1), kaartlaag(f2)
+    pano = None
+    if art:
+        zoom = 1.0
+        fx0, fy0, fx1, fy1 = map(float, art.split(','))
+        delen = []
+        for f in (f1, f2):
+            im = Image.open(f).convert('RGB')
+            w_, h_ = im.size
+            delen.append(im.crop((int(fx0 * w_), int(fy0 * h_), int(fx1 * w_), int(fy1 * h_))))
+        hh = min(d.height for d in delen)
+        delen = [d.resize((int(d.width * hh / d.height), hh), Image.LANCZOS) for d in delen]
+        pw = sum(d.width for d in delen)
+        pano = Image.new('RGB', (pw, hh))
+        pano.paste(delen[0], (0, 0)); pano.paste(delen[1], (delen[0].width, 0))
+        PB = 1000                                   # panoramabreedte in beeld
+        pano = pano.resize((PB, int(hh * PB / pw)), Image.LANCZOS).convert('RGBA')
+        pm = Image.new('L', pano.size, 0)
+        ImageDraw.Draw(pm).rounded_rectangle((0, 0, pano.width - 1, pano.height - 1), radius=22, fill=255)
+        pano.putalpha(pm)
+        ps = Image.new('RGBA', (pano.width + 160, pano.height + 160), (0, 0, 0, 0))
+        ImageDraw.Draw(ps).rounded_rectangle((80, 95, 80 + pano.width, 95 + pano.height), radius=30, fill=(0, 0, 0, 170))
+        ps = ps.filter(ImageFilter.GaussianBlur(28))
+        rand = Image.new('RGBA', pano.size, (0, 0, 0, 0))
+        ImageDraw.Draw(rand).rounded_rectangle((0, 0, pano.width - 1, pano.height - 1), radius=22, outline=COPPER + (255,), width=5)
     c1, c2 = k1.width, k2.width
     s1, s2 = schaduw(c1), schaduw(c2)
     # eindpositie: samen gecentreerd, zonder kier
@@ -256,9 +282,22 @@ def main(f1, naam1, nr1, f2, naam2, nr2, setnaam, uit, zy='0.5', zoom='1.45', ko
             tx, ty = cx + (MX - cx) * v, cy + (1000 - cy) * v
             bx, by = cx - tx / z, cy - ty / z
             laag = laag.resize((W, H), Image.LANCZOS, box=(bx, by, bx + W / z, by + H / z))
+        ap = 0
+        if pano is not None:
+            ap = ease((t - T_ZOOM) / 0.6) * (1 - ease((t - 10.0) / 0.6))
+            if ap > 0:
+                laag = met_alpha(laag, 1 - ap)
         if weg > 0:
             laag = met_alpha(laag, 1 - weg)
         fr.paste(laag, (0, dy), laag)
+        if ap > 0:  # panorama van beide artvakken, langzaam iets groter
+            sc = 0.9 + 0.1 * ease((t - T_ZOOM) / 3.6)
+            pw_, ph_ = int(pano.width * sc), int(pano.height * sc)
+            pi = Image.alpha_composite(pano, rand).resize((pw_, ph_), Image.LANCZOS)
+            psh = ps.resize((ps.width * pw_ // pano.width, ps.height * ph_ // pano.height))
+            px, py = (W - pw_) // 2, 1000 - ph_ // 2
+            sh = met_alpha(psh, ap); fr.paste(sh, (px - (psh.width - pw_) // 2, py - (psh.height - ph_) // 2 + 15), sh)
+            pi = met_alpha(pi, ap); fr.paste(pi, (px, py), pi)
         # flitsje bij de klik
         if T_KLIK <= t < T_KLIK + 0.25:
             fr = Image.blend(fr, Image.new('RGB', (W, H), BONE), 0.25 * (1 - (t - T_KLIK) / 0.25))
@@ -278,4 +317,4 @@ def main(f1, naam1, nr1, f2, naam2, nr2, setnaam, uit, zy='0.5', zoom='1.45', ko
 
 
 if __name__ == '__main__':
-    main(*sys.argv[1:12])
+    main(*sys.argv[1:13])
