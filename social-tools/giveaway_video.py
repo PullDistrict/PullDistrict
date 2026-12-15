@@ -37,13 +37,14 @@ def kop():
 
 def titel(mijlpaal, n):
     """Teller 'n VOLGERS' met 'BEDANKT VOOR' erboven."""
-    img = Image.new('RGBA', (W, 330), (0, 0, 0, 0))
+    img = Image.new('RGBA', (W, 340), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     spaced(d, (80, 0), 'BEDANKT VOOR', font('JetBrainsMono', 34, 700), COPPER, 9)
     fg = font('Archivo', 196, 900, 108)
     d.text((66, 40), str(n), font=fg, fill=COPPER)
     gx = 66 + d.textlength(str(mijlpaal), font=fg) + 30
     d.text((gx, 160), 'VOLGERS', font=font('Archivo', 66, 900, 112), fill=BONE)
+    spaced(d, (80, 270), 'OP INSTAGRAM', font('JetBrainsMono', 38, 700), BONE, 9)
     return img
 
 
@@ -363,7 +364,7 @@ def main(foto, mijlpaal, regel1, regel2, deadline, uit, winnaar='', stappen_teks
     confetti = maak_confetti(90)
     rng = np.random.default_rng(11)
     sterren = [(rng.uniform(60, W - 60), rng.uniform(200, 1500), rng.uniform(16, 34), rng.uniform(0, 6.3)) for _ in range(18)]
-    T_STAPPEN = [T_STAP0 + i * T_STAPDT for i in range(3)]
+    T_STAPPEN = [T_STAP0 + i * T_STAPDT * (3 / max(3, len(stappen))) for i in range(len(stappen))]
     T_DL = T_STAPPEN[-1] + 1.0
     stralen = maak_stralen()
     bursts = [(maak_burst(70, 1, 540, 330), 0.25), (maak_burst(80, 5, 330, 700), T_TEL1),
@@ -413,7 +414,7 @@ def main(foto, mijlpaal, regel1, regel2, deadline, uit, winnaar='', stappen_teks
         if p > 0 and weg < 1:
             krimp = ease((t - (T_STAP0 - 0.5)) / 0.5)
             wiebel = 0.03 * np.sin(t * 7) * (1 - krimp)
-            s = stuiter(p) * (1 - 0.55 * krimp) * (1 + wiebel)
+            s = stuiter(p) * (1 - 0.58 * krimp) * (1 + wiebel)
             a = min(1, p * 3) * (1 - weg)
             wa = a * (1 - krimp)
             if wa > 0:
@@ -429,10 +430,10 @@ def main(foto, mijlpaal, regel1, regel2, deadline, uit, winnaar='', stappen_teks
             p = (t - T_STAPPEN[i]) / 0.35
             if p <= 0 or weg >= 1: continue
             s = stuiter(p)
-            schaal_plak(fr, st, LX0 + st.width / 2 + dx, 890 + i * 150 + 60 + dy - 40 * weg, s, min(1, p * 2) * (1 - weg))
+            schaal_plak(fr, st, LX0 + st.width / 2 + dx, (930 + i * 132 if len(stappen) > 3 else 950 + i * 150) + dy - 40 * weg, s, min(1, p * 2) * (1 - weg))
         p = (t - T_DL) / 0.35
         if p > 0 and weg < 1:
-            schaal_plak(fr, dl, W / 2 + dx, 1345 + 60 + dy - 40 * weg, stuiter(p), min(1, p * 2) * (1 - weg))
+            schaal_plak(fr, dl, W / 2 + dx, (1465 if len(stappen) > 3 else 1405) + dy - 40 * weg, stuiter(p), min(1, p * 2) * (1 - weg))
         p = (t - (T_DL + 1.0)) / 0.4
         if ek is not None and p > 0 and weg < 1:
             puls = 1 + 0.03 * max(0, 1 - ((t % beat) / beat) * 4)
