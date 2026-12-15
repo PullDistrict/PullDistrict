@@ -4,6 +4,7 @@ Energiek: stuiterende GIVEAWAY-titel, tromgeroffel naar de mijlpaal, confetti, p
 Gebruik:
   python3 giveaway_video.py FOTO.jpg "MIJLPAAL" "PRIJS REGEL 1" "PRIJS REGEL 2" "DEADLINE" uit.mp4 ["WINNAAR"]
   bijv. ... box.jpg 100 "GEM VOL 7" "BOOSTER BOX" "MEEDOEN T/M DI 22 DEC" social/giveaway-2026-12-16.mp4 "WINNAAR BEKEND WO 23 DEC"
+  Optioneel daarna: "STAP 1|STAP 2|STAP 3" en een extra kader "MEER KANS?|regel|regel" (bijv. TikTok-versie).
 De foto komt altijd uit Toms Google Drive. Vereist: Python 3, Pillow, numpy, ffmpeg.
 Hergebruikt beurzen_video.py (huisstijl, ffmpeg_pipe); eigen vrolijk geluid op 124 BPM.
 """
@@ -176,6 +177,25 @@ def stap(nr, tekst):
     return img
 
 
+def extra_kaart(regels):
+    """Koperen kader rechts naast de box, bijv. MEER KANS? | Doe ook mee op | Instagram @Pull_District."""
+    w, h = 410, 300
+    img = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rectangle((0, 0, w - 1, h - 1), fill=(40, 34, 28, 235), outline=COPPER + (255,), width=4)
+    for sz in range(56, 30, -2):
+        ft = font('Archivo', sz, 900, 112)
+        if d.textlength(regels[0], font=ft) <= w - 56: break
+    d.text((28, 30), regels[0], font=ft, fill=COPPER)
+    y = 110
+    for i, r in enumerate(regels[1:]):
+        for sz in range(44 if i else 34, 22, -2):
+            f = font('InterTight', sz, 800 if i else 600)
+            if d.textlength(r, font=f) <= w - 56: break
+        d.text((28, y), r, font=f, fill=BONE); y += sz + 22
+    return img
+
+
 def deadline_balk(deadline, winnaar=''):
     img = Image.new('RGBA', (W, 120), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
@@ -326,7 +346,7 @@ def schaal_plak(fr, laag, cx, cy, s, a=1.0):
     fr.paste(l, (int(cx - l.width / 2), int(cy - l.height / 2)), l)
 
 
-def main(foto, mijlpaal, regel1, regel2, deadline, uit, winnaar=''):
+def main(foto, mijlpaal, regel1, regel2, deadline, uit, winnaar='', stappen_tekst='', extra=''):
     zorg_voor_fonts()
     mijlpaal = int(mijlpaal)
     bg, kp, ot = achtergrond(), kop(), outro()
@@ -334,8 +354,11 @@ def main(foto, mijlpaal, regel1, regel2, deadline, uit, winnaar=''):
     fk = foto_kaart(foto, regel1, regel2)
     win = Image.new('RGBA', (W, 60), (0, 0, 0, 0))
     spaced(ImageDraw.Draw(win), (82, 0), 'WIN DEZE BOX!', font('JetBrainsMono', 38, 700), COPPER, 9)
-    stappen = [stap(1, 'Volg @Pull_District op Instagram'), stap(2, 'Tag 3 vrienden onder onze Insta-post'),
-               stap(3, 'Like de giveaway-post op Instagram')]
+    teksten = stappen_tekst.split('|') if stappen_tekst else ['Volg @Pull_District op Instagram',
+                                                               'Tag 3 vrienden onder onze Insta-post',
+                                                               'Like de giveaway-post op Instagram']
+    stappen = [stap(i + 1, tx) for i, tx in enumerate(teksten)]
+    ek = extra_kaart(extra.split('|')) if extra else None
     dl = deadline_balk(deadline, winnaar)
     confetti = maak_confetti(90)
     rng = np.random.default_rng(11)
@@ -347,7 +370,7 @@ def main(foto, mijlpaal, regel1, regel2, deadline, uit, winnaar=''):
               (maak_burst(60, 8, 540, 750), T_FOTO + 0.1), (maak_burst(90, 2, 540, 900), IN_OUTRO)]
     tellers = {}
     wav = uit + '.wav'
-    geluid_feest(wav, T_STAPPEN + [T_DL], [0.2, T_TEL1, IN_OUTRO], (T_TEL0, T_TEL1), [T_FOTO],
+    geluid_feest(wav, T_STAPPEN + [T_DL] + ([T_DL + 1.0] if extra else []), [0.2, T_TEL1, IN_OUTRO], (T_TEL0, T_TEL1), [T_FOTO],
                  [T_FOTO + 0.05], [T_TEL1 + 0.05, IN_OUTRO + 0.1])
     ff = ffmpeg_pipe(uit, wav)
     beat = 60 / BPM
@@ -410,6 +433,11 @@ def main(foto, mijlpaal, regel1, regel2, deadline, uit, winnaar=''):
         p = (t - T_DL) / 0.35
         if p > 0 and weg < 1:
             schaal_plak(fr, dl, W / 2 + dx, 1345 + 60 + dy - 40 * weg, stuiter(p), min(1, p * 2) * (1 - weg))
+        p = (t - (T_DL + 1.0)) / 0.4
+        if ek is not None and p > 0 and weg < 1:
+            puls = 1 + 0.03 * max(0, 1 - ((t % beat) / beat) * 4)
+            schaal_plak(fr, ek, 530 + ek.width / 2 + dx, 520 + ek.height / 2 + dy - 40 * weg, stuiter(p) * puls,
+                        min(1, p * 2) * (1 - weg))
         p = (t - IN_OUTRO) / 0.45
         if p > 0:
             schaal_plak(fr, ot, W / 2 + dx, 560 + 320 + dy, stuiter(p), min(1, p * 2))
@@ -419,4 +447,4 @@ def main(foto, mijlpaal, regel1, regel2, deadline, uit, winnaar=''):
 
 
 if __name__ == '__main__':
-    main(*sys.argv[1:8])
+    main(*sys.argv[1:10])
