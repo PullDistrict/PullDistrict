@@ -2,8 +2,8 @@
 """Maakt een giveaway-video voor PullDistrict (1080x1920, 30 fps, 15 s, met eigen geluid).
 Mijlpaal-teller, foto van de prijs, de stappen om mee te doen en een outro.
 Gebruik:
-  python3 giveaway_video.py FOTO.jpg "MIJLPAAL" "PRIJS REGEL 1" "PRIJS REGEL 2" "DEADLINE" uit.mp4
-  bijv. ... box.jpg 100 "GEM VOL 7" "BOOSTER BOX" "MEEDOEN T/M ZO 20 DEC" social/giveaway-2026-12-16.mp4
+  python3 giveaway_video.py FOTO.jpg "MIJLPAAL" "PRIJS REGEL 1" "PRIJS REGEL 2" "DEADLINE" uit.mp4 ["WINNAAR"]
+  bijv. ... box.jpg 100 "GEM VOL 7" "BOOSTER BOX" "MEEDOEN T/M ZO 20 DEC" social/giveaway-2026-12-16.mp4 "WINNAAR BEKEND WO 23 DEC"
 De foto komt altijd uit Toms Google Drive. Vereist: Python 3, Pillow, numpy, ffmpeg.
 Hergebruikt beurzen_video.py (huisstijl, geluid, ffmpeg_pipe).
 """
@@ -86,9 +86,12 @@ def stap(nr, tekst):
     return img
 
 
-def deadline_balk(deadline):
-    img = Image.new('RGBA', (W, 60), (0, 0, 0, 0))
-    spaced(ImageDraw.Draw(img), (82, 0), deadline, font('JetBrainsMono', 32, 700), COPPER, 6)
+def deadline_balk(deadline, winnaar=''):
+    img = Image.new('RGBA', (W, 120), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    spaced(d, (82, 0), deadline, font('JetBrainsMono', 32, 700), COPPER, 6)
+    if winnaar:
+        spaced(d, (82, 56), winnaar, font('JetBrainsMono', 32, 700), BONE, 6)
     return img
 
 
@@ -114,14 +117,14 @@ def outro():
     return img
 
 
-def main(foto, mijlpaal, regel1, regel2, deadline, uit):
+def main(foto, mijlpaal, regel1, regel2, deadline, uit, winnaar=''):
     zorg_voor_fonts()
     mijlpaal = int(mijlpaal)
     bg, kp, ga, ot = achtergrond(), kop(), giveaway_label(), outro()
     fk = foto_kaart(foto, regel1, regel2)
     stappen = [stap(1, 'Volg ons op Instagram én TikTok'), stap(2, 'Tag 2 vrienden in de comments'),
                stap(3, 'Like deze video')]
-    dl = deadline_balk(deadline)
+    dl = deadline_balk(deadline, winnaar)
     tellers = {}
     T_STAPPEN = [T_STAP0 + i * T_STAPDT for i in range(3)]
     T_DL = T_STAPPEN[-1] + 0.8
@@ -182,4 +185,4 @@ def main(foto, mijlpaal, regel1, regel2, deadline, uit):
 
 
 if __name__ == '__main__':
-    main(*sys.argv[1:7])
+    main(*sys.argv[1:8])
