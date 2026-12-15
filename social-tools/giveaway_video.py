@@ -334,8 +334,8 @@ def main(foto, mijlpaal, regel1, regel2, deadline, uit, winnaar=''):
     fk = foto_kaart(foto, regel1, regel2)
     win = Image.new('RGBA', (W, 60), (0, 0, 0, 0))
     spaced(ImageDraw.Draw(win), (82, 0), 'WIN DEZE BOX!', font('JetBrainsMono', 38, 700), COPPER, 9)
-    stappen = [stap(1, 'Volg ons op Instagram én TikTok'), stap(2, 'Tag 3 vrienden in de comments'),
-               stap(3, 'Like deze video')]
+    stappen = [stap(1, 'Volg @Pull_District op Instagram'), stap(2, 'Tag 3 vrienden onder onze Insta-post'),
+               stap(3, 'Like de giveaway-post op Instagram')]
     dl = deadline_balk(deadline, winnaar)
     confetti = maak_confetti(90)
     rng = np.random.default_rng(11)
