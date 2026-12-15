@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Maakt een giveaway-video voor PullDistrict (1080x1920, 30 fps, 15 s, met eigen geluid).
+"""Maakt een giveaway-video voor PullDistrict (1080x1920, 30 fps, 25 s, met eigen geluid).
 Energiek: stuiterende GIVEAWAY-titel, tromgeroffel naar de mijlpaal, confetti, prijs, stappen, outro.
 Gebruik:
   python3 giveaway_video.py FOTO.jpg "MIJLPAAL" "PRIJS REGEL 1" "PRIJS REGEL 2" "DEADLINE" uit.mp4 ["WINNAAR"]
@@ -15,11 +15,11 @@ import beurzen_video as bv
 from beurzen_video import (W, H, FPS, INK, INK2, COPPER, BONE, MUTED, font, ease, spaced, mark, met_alpha,
                            achtergrond, ffmpeg_pipe, zorg_voor_fonts)
 
-DUUR = 15.0
+DUUR = 25.0
 bv.DUUR = DUUR                       # geluid() gebruikt de duur uit beurzen_video
-T_TEL0, T_TEL1 = 1.4, 3.3            # teller 0 -> mijlpaal (tromgeroffel)
-T_FOTO, T_STAP0, T_STAPDT = 4.3, 7.4, 0.7
-UIT, IN_OUTRO = 11.6, 12.0
+T_TEL0, T_TEL1 = 1.6, 4.4            # teller 0 -> mijlpaal (tromgeroffel)
+T_FOTO, T_STAP0, T_STAPDT = 6.2, 12.0, 1.3
+UIT, IN_OUTRO = 19.6, 20.0
 BPM = 124
 LX0, LX1 = 80, 940
 
@@ -292,9 +292,25 @@ def geluid_feest(pad, t_pops, t_kraak, t_rof, t_riser, t_chime, t_hoorn):
         toet = ((np.cumsum(f) / SR) % 1 * 2 - 1) * np.minimum(1, tb / 0.03) * np.exp(-np.maximum(0, tb - 0.4) * 10)
         plak(np.convolve(toet, np.ones(5) / 5, mode='same'), th_, 0.09)
     mix *= np.minimum(1, (DUUR - t) / 0.8) * np.minimum(1, t / 0.02)
-    mix = np.tanh(mix * 1.5) * 0.85
+    mix = np.tanh(mix * 1.5) * 0.78
     with wave.open(pad, 'wb') as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((mix * 32767).astype(np.int16).tobytes())
+
+
+def maak_stralen(r=900, n=16):
+    """Draaiende koperen lichtstralen achter de prijs."""
+    img = Image.new('RGBA', (2 * r, 2 * r), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    for i in range(n):
+        a0 = 2 * np.pi * i / n; a1 = a0 + np.pi / n
+        d.polygon([(r, r), (r + r * np.cos(a0), r + r * np.sin(a0)), (r + r * np.cos(a1), r + r * np.sin(a1))],
+                  fill=COPPER + (60,))
+    yy, xx = np.mgrid[0:2 * r, 0:2 * r]
+    afstand = np.sqrt((xx - r) ** 2 + (yy - r) ** 2) / r
+    vervaag = np.clip(1 - afstand, 0, 1) ** 1.5
+    al = (np.asarray(img.getchannel('A')).astype(float) * vervaag).astype(np.uint8)
+    img.putalpha(Image.fromarray(al).convert('L'))
+    return img
 
 
 def stuiter(x):
@@ -325,7 +341,8 @@ def main(foto, mijlpaal, regel1, regel2, deadline, uit, winnaar=''):
     rng = np.random.default_rng(11)
     sterren = [(rng.uniform(60, W - 60), rng.uniform(200, 1500), rng.uniform(16, 34), rng.uniform(0, 6.3)) for _ in range(18)]
     T_STAPPEN = [T_STAP0 + i * T_STAPDT for i in range(3)]
-    T_DL = T_STAPPEN[-1] + 0.7
+    T_DL = T_STAPPEN[-1] + 1.0
+    stralen = maak_stralen()
     bursts = [(maak_burst(70, 1, 540, 330), 0.25), (maak_burst(80, 5, 330, 700), T_TEL1),
               (maak_burst(60, 8, 540, 750), T_FOTO + 0.1), (maak_burst(90, 2, 540, 900), IN_OUTRO)]
     tellers = {}
@@ -378,6 +395,10 @@ def main(foto, mijlpaal, regel1, regel2, deadline, uit, winnaar=''):
             wa = a * (1 - krimp)
             if wa > 0:
                 l = met_alpha(win, wa); fr.paste(l, (dx, 430 + dy), l)
+            ra = a * (1 - krimp) * min(1, p)
+            if ra > 0.01:
+                rl = met_alpha(stralen.rotate(t * 12, resample=Image.BILINEAR), ra)
+                fr.paste(rl, (int(80 + 430 - rl.width / 2 + dx), int(500 + 350 - rl.height / 2 + dy)), rl)
             hoog = fk.height * s
             schaal_plak(fr, fk, 80 + fk.width * s / 2 + dx, 500 + hoog / 2 - 20 * krimp + dy - 40 * weg, s, a)
         # fase 3: stappen ploppen erin
