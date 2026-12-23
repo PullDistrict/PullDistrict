@@ -103,9 +103,9 @@ def wijzer():
 
 
 def winnaar_kaart(winnaar, regel1, regel2):
-    img = Image.new('RGBA', (860, 520), (0, 0, 0, 0))
+    img = Image.new('RGBA', (860, 600), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    d.rounded_rectangle((0, 0, 859, 519), 36, fill=INK2 + (245,), outline=COPPER + (255,), width=6)
+    d.rounded_rectangle((0, 0, 859, 599), 36, fill=INK2 + (245,), outline=COPPER + (255,), width=6)
     spaced(d, (60, 56), 'DE WINNAAR IS', font('JetBrainsMono', 34, 700), COPPER, 9)
     naam = '@' + winnaar
     size = 96
@@ -117,11 +117,12 @@ def winnaar_kaart(winnaar, regel1, regel2):
     spaced(d, (62, 350), 'JE WINT', font('JetBrainsMono', 26, 700), MUTED, 6)
     d.text((60, 388), regel1, font=font('Archivo', 44, 900, 112), fill=BONE)
     d.text((60, 440), regel2, font=font('Archivo', 34, 800, 110), fill=COPPER)
+    spaced(d, (62, 522), 'WE STUREN JE EEN DM!', font('JetBrainsMono', 30, 700), BONE, 6)
     return img
 
 
 def outro():
-    img = Image.new('RGBA', (W, 560), (0, 0, 0, 0))
+    img = Image.new('RGBA', (W, 680), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     m = mark(150)
     img.paste(m, ((W - 150) // 2, 0), m)
@@ -129,9 +130,16 @@ def outro():
     for i, regel in enumerate(['BEDANKT', 'ALLEMAAL!']):
         tw = d.textlength(regel, font=f)
         d.text(((W - tw) / 2, 190 + i * 108), regel, font=f, fill=BONE if i == 0 else COPPER)
-    fw = font('Archivo', 48, 800, 110)
+    fm = font('JetBrainsMono', 30, 700)
+    t = 'VOLGENDE GIVEAWAY BIJ'
+    tw = sum(d.textlength(c, font=fm) + 5 for c in t)
+    spaced(d, ((W - tw) / 2, 440), t, fm, MUTED, 5)
+    fv = font('Archivo', 78, 900, 118)
+    tw = d.textlength('250 VOLGERS', font=fv)
+    d.text(((W - tw) / 2, 482), '250 VOLGERS', font=fv, fill=BONE)
+    fw = font('Archivo', 46, 800, 110)
     tw = d.textlength('pulldistrict.nl', font=fw)
-    d.text(((W - tw) / 2, 450), 'pulldistrict.nl', font=fw, fill=BONE)
+    d.text(((W - tw) / 2, 600), 'pulldistrict.nl', font=fw, fill=COPPER)
     return img
 
 
@@ -154,66 +162,68 @@ SR = 44100
 
 
 def geluid(pad, tikken, t_stop):
+    """Vrolijk deuntje in F majeur, 120 BPM: zachte marimba-melodie, bas en beat, zachte houtjes als tik."""
     n = int(SR * DUUR); t = np.arange(n) / SR
     mix = np.zeros(n); rng = np.random.default_rng(23)
-    bpm = 112; beat = 60 / bpm
+    bpm = 120; beat = 60 / bpm
 
     def plak(sig, start, gain):
         i = int(start * SR); j = min(n, i + len(sig))
         if 0 <= i < n: mix[i:j] += sig[:j - i] * gain
 
     def env(dur, k): tt = np.arange(int(dur * SR)) / SR; return tt, np.exp(-tt * k)
-    tk, ek = env(0.3, 12)
-    kick = np.sin(2 * np.pi * np.cumsum(48 + 110 * np.exp(-tk * 32)) / SR) * ek
-    th, eh = env(0.05, 80); hat = np.diff(rng.standard_normal(len(th) + 1)) * eh
-    # spanning tijdens het draaien: pulserende bas in D mineur, hihats, kick op de 1 en 3
-    grond = [73.42, 58.27, 65.41, 55.0]   # D - Bb - C - A
+
+    def marimba(f, dur=0.5):
+        tt, e = env(dur, 9)
+        return (np.sin(2 * np.pi * f * tt) + 0.35 * np.sin(2 * np.pi * 4 * f * tt) * np.exp(-tt * 30)) * e
+
+    tk, ek = env(0.25, 14)
+    kick = np.sin(2 * np.pi * np.cumsum(55 + 90 * np.exp(-tk * 35)) / SR) * ek
+    th, eh = env(0.04, 90); hat = np.diff(rng.standard_normal(len(th) + 1)) * eh
+    tc, ec = env(0.15, 28)
+    clap = sum(np.roll(rng.standard_normal(len(tc)) * ec, int(k * 0.01 * SR)) for k in range(3)) / 3
+    # F - C - Dm - Bb
+    grond = [87.31, 65.41, 73.42, 58.27]
+    akk = [[349.2, 440.0, 523.3], [329.6, 392.0, 523.3], [349.2, 440.0, 587.3], [349.2, 466.2, 587.3]]
+    # vrolijke melodie (achtsten), per maat
+    mel = [[698.5, 0, 880.0, 1046.5, 880.0, 0, 698.5, 784.0],
+           [784.0, 0, 659.3, 784.0, 1046.5, 0, 784.0, 659.3],
+           [880.0, 0, 698.5, 880.0, 1174.7, 0, 1046.5, 880.0],
+           [932.3, 0, 880.0, 784.0, 698.5, 0, 784.0, 0]]
     k, b = 0.0, 0
-    while k < t_stop - 0.2:
-        if b % 2 == 0: plak(kick, k, 0.45)
-        plak(hat, k + beat / 2, 0.05)
-        tb, eb = env(beat * 0.9, 3)
-        f = grond[(b // 4) % 4]
-        plak(np.sin(2 * np.pi * f * tb) * eb + 0.3 * np.sign(np.sin(2 * np.pi * f * tb)) * eb, k, 0.12)
-        k += beat; b += 1
-    # zachte pad die aanzwelt
-    padsig = np.zeros(n)
-    for f in (146.83, 174.61, 220.0):
-        for det in (-0.7, 0.7):
-            padsig += ((t * (f + det)) % 1 * 2 - 1)
-    padsig = np.convolve(padsig, np.ones(80) / 80, mode='same')
-    padsig *= np.clip(t / t_stop, 0, 1) ** 1.5 * (t < t_stop)
-    mix += padsig * 0.03
-    # tik bij elk segment dat langs de wijzer gaat
-    ttk, etk = env(0.04, 120)
-    tik = (np.sin(2 * np.pi * 2200 * ttk) + rng.standard_normal(len(ttk)) * 0.4) * etk
-    for s in tikken:
-        plak(tik, s, 0.16)
-    # stop: plof, crash, belletjes-arpeggio in D majeur, toeter
-    tcr, ecr = env(2.4, 2.0); crash = np.diff(rng.standard_normal(len(tcr) + 1)) * ecr
-    plak(crash, t_stop, 0.2); plak(kick, t_stop, 0.9)
-    for j, f in enumerate([587.3, 740.0, 880.0, 1174.7, 1480.0, 1760.0]):
-        tb, eb = env(1.2, 3.5)
-        plak((np.sin(2 * np.pi * f * tb) + 0.3 * np.sin(2 * np.pi * 2 * f * tb)) * eb, t_stop + 0.05 + j * 0.07, 0.08)
-    tb = np.arange(int(0.8 * SR)) / SR
-    fr = 587.3 + 8 * np.sin(2 * np.pi * 6 * tb)
-    toet = ((np.cumsum(fr) / SR) % 1 * 2 - 1) * np.minimum(1, tb / 0.03) * np.exp(-np.maximum(0, tb - 0.45) * 9)
-    plak(np.convolve(toet, np.ones(5) / 5, mode='same'), T_KAART - 0.1, 0.08)
-    # vrolijke beat na de onthulling, D majeur
-    k, b = t_stop + beat * 2, 0
-    akk = [[293.7, 370.0, 440.0], [246.9, 293.7, 392.0], [261.6, 329.6, 392.0], [293.7, 370.0, 440.0]]
     while k < DUUR - 0.6:
-        plak(kick, k, 0.5); plak(hat, k + beat / 2, 0.05)
-        if b % 2 == 0:
-            ts, es = env(0.2, 14)
-            stab = sum(((ts * f) % 1 * 2 - 1) for f in akk[(b // 4) % 4])
-            plak(np.convolve(stab, np.ones(8) / 8, mode='same') * es, k, 0.05)
+        maat = (b // 4) % 4
+        plak(kick, k, 0.4)
+        if b % 2 == 1: plak(clap, k, 0.12)
+        plak(hat, k + beat / 2, 0.035)
+        tb, eb = env(beat * 0.5, 7)
+        plak(np.sin(2 * np.pi * grond[maat] * tb) * eb, k + beat / 2, 0.22)
+        plak(np.sin(2 * np.pi * grond[maat] * tb) * eb, k, 0.18)
+        # akkoord zacht op elke tel
+        for f in akk[maat]:
+            plak(marimba(f / 2, 0.4), k, 0.025)
+        # melodie
+        for j in range(2):
+            f = mel[maat][(b % 4) * 2 + j]
+            if f: plak(marimba(f), k + j * beat / 2, 0.07 if k < t_stop else 0.09)
         k += beat; b += 1
+    # zachte houtjes-tik, nooit sneller dan 12 per seconde
+    tw_, ew = env(0.05, 70)
+    hout = np.sin(2 * np.pi * 1100 * tw_) * ew
+    laatst = -1
+    for s in tikken:
+        if s - laatst >= 0.085:
+            plak(hout, s, 0.06); laatst = s
+    # onthulling: vrolijk belletjes-arpeggio en een zachte shaker
+    for j, f in enumerate([698.5, 880.0, 1046.5, 1396.9, 1760.0, 2093.0]):
+        plak(marimba(f, 1.0), t_stop + j * 0.07, 0.09)
+    ts = np.arange(int(1.2 * SR)) / SR
+    plak(np.diff(rng.standard_normal(len(ts) + 1)) * np.exp(-ts * 3) * 0.5, t_stop, 0.08)
     # ding bij de outro
-    tdg, edg = env(1.4, 3.5)
-    plak((np.sin(2 * np.pi * 880 * tdg) + 0.5 * np.sin(2 * np.pi * 1320 * tdg)) * edg, T_OUTRO + 0.1, 0.14)
+    for j, f in enumerate([1046.5, 1396.9]):
+        plak(marimba(f, 1.2), T_OUTRO + 0.1 + j * 0.1, 0.08)
     mix *= np.minimum(1, (DUUR - t) / 0.8) * np.minimum(1, t / 0.02)
-    mix = np.tanh(mix * 1.5) * 0.78
+    mix = np.tanh(mix * 1.3) * 0.75
     with wave.open(pad, 'wb') as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((mix * 32767).astype(np.int16).tobytes())
 
