@@ -187,10 +187,10 @@ footer :focus-visible{outline-color:var(--ink)}
     <path d="M552 132 L415.5 300 L552 468" fill="none" stroke="#C8873F" stroke-width="73.5" stroke-linecap="butt" stroke-linejoin="miter"/>
   </symbol>
 </svg>
-<a class="spring" href="#inhoud">Naar de inhoud</a><header><div class="bar"><a class="brand" href="/" aria-label="PullDistrict, naar de homepage"><svg class="mark" aria-hidden="true"><use href="#pd-mark"/></svg><b translate="no">PullDistrict</b></a><button class="menu-knop" type="button" aria-expanded="false" aria-controls="menu">Menu</button><nav id="menu" aria-label="Hoofdmenu"><a href="/pokemon-kaarten-verkopen/">Kaarten verkopen</a><a href="/#agenda">Beurzen</a><a href="/#over">Over ons</a><a href="/#contact">Contact</a><a class="knop" href="https://wa.me/31630857188?text=Hoi%20Tom%20en%20Tim%2C%20ik%20wil%20graag%20kaarten%20verkopen.">App ons</a></nav></div></header>
+<a class="spring" href="#inhoud">Naar de inhoud</a><header><div class="bar"><a class="brand" href="/" aria-label="PullDistrict, naar de homepage"><svg class="mark" aria-hidden="true"><use href="#pd-mark"/></svg><b translate="no">PullDistrict</b></a><button class="menu-knop" type="button" aria-expanded="false" aria-controls="menu">Menu</button><nav id="menu" aria-label="Hoofdmenu"><a href="/pokemon-kaarten-verkopen/">Kaarten verkopen</a><a href="/#agenda">Beurzen</a><a href="/#over">Over ons</a><a href="/#contact">Contact</a><a class="knop" href="https://wa.me/31630857188?text=Hoi%20PullDistrict%2C%20ik%20wil%20graag%20kaarten%20verkopen.">App ons</a></nav></div></header>
 <main class="fout" id="inhoud"><div class="wrap"><canvas width="112" height="92" role="img" aria-label="Een draaiende case met kaarten waarin één plek leeg is"></canvas><div><h1>Deze pagina zit niet in de case</h1><p>Het adres klopt niet of de pagina is verhuisd.</p><div class="knoppen"><a class="knop" href="/pokemon-kaarten-verkopen/">Kaarten verkopen</a><a class="knop rand" href="/#agenda">Bekijk de beurzen</a></div></div></div></main>
 <footer><div class="wrap"><span>© <span class="jaar">2026</span> PullDistrict VOF, KVK 42117408</span><nav aria-label="Onderaan"><a href="/pokemon-kaarten-verkopen/">Pokémon kaarten verkopen</a><a href="/#agenda">Beurzen</a></nav><p>De foto’s op deze site zijn van onze eigen kaarten. PullDistrict hoort niet bij Nintendo, Creatures Inc., GAME FREAK of The Pokémon Company. Alle merknamen zijn van hun eigenaren.</p></div></footer>
-<a class="knop app vast" href="https://wa.me/31630857188?text=Hoi%20Tom%20en%20Tim%2C%20ik%20wil%20graag%20kaarten%20verkopen."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-8l-6 4v-4H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" fill="currentColor"/></svg><span>App ons</span></a>
+<a class="knop app vast" href="https://wa.me/31630857188?text=Hoi%20PullDistrict%2C%20ik%20wil%20graag%20kaarten%20verkopen."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-8l-6 4v-4H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" fill="currentColor"/></svg><span>App ons</span></a>
 <script>
 {
 const MND=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'],DAG=['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'];
@@ -225,7 +225,7 @@ $$('.bod').forEach(b=>{
     $$('input[type=checkbox]',b).forEach(i=>$('.d-'+i.dataset.ding,b).classList.toggle('op',i.checked));
     const wat=$$('input[type=checkbox]:checked',b).map(i=>i.value);
     const lijst=wat.length>1?wat.slice(0,-1).join(', ')+' en '+wat.at(-1):wat[0]||'Pokémon kaarten';
-    const t='Hoi Tom en Tim, ik wil graag '+lijst+' verkopen. Foto’s stuur ik mee.';
+    const t='Hoi PullDistrict, ik wil graag '+lijst+' verkopen. Foto’s stuur ik mee.';
     uit.textContent=t;
     stuur.href='https://wa.me/31630857188?text='+encodeURIComponent(t);
     mail.href='mailto:info@pulldistrict.nl?subject='+encodeURIComponent('Collectie aanbieden')+'&body='+encodeURIComponent(t.replace(/\n/g,'\r\n'));
