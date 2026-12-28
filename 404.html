@@ -94,7 +94,7 @@ nav .knop,nav .knop:hover{color:var(--ink);min-height:44px;padding:.5rem 1.1rem}
 .bod select{width:100%;max-width:340px;min-height:50px;padding:.5rem 2.6rem .5rem 1rem;font:600 1rem var(--body);color:var(--ink);border:2px solid var(--ink);border-radius:3px;appearance:none;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2317181A' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 1rem center/12px}
 .brief{background:var(--ink);color:var(--bone);padding:clamp(1.4rem,3vw,2.2rem);border-radius:3px}
 .brief h3{margin-bottom:1rem}
-.brief output{display:block;white-space:pre-line;min-height:15.5em;color:var(--bone)}
+.brief output{display:block;white-space:pre-line;min-height:14em;color:var(--bone)}
 .brief .knoppen{margin-top:1.2rem}
 .licht .brief .knop{background:var(--copper);border-color:var(--copper);color:var(--ink)}
 .licht .brief .knop:hover{background:var(--bone);border-color:var(--bone)}
@@ -226,9 +226,9 @@ $$('.foto').forEach(f=>{
 $$('.bod').forEach(b=>{
   const uit=$('output',b),stuur=$('.stuur',b),mail=$('.mail',b),kopie=$('.kopie',b);
   const maak=()=>{
-    const wat=$$('input[type=checkbox]:checked',b).map(i=>i.value),plaats=$('select',b).value,hoe=$('input[type=radio]:checked',b).value;
+    const wat=$$('input[type=checkbox]:checked',b).map(i=>i.value),plaats=$('select',b).value;
     const lijst=wat.length>1?wat.slice(0,-1).join(', ')+' en '+wat.at(-1):wat[0]||'mijn Pokémon kaarten';
-    const t='Hoi Tom en Tim,\n\nIk wil graag een bod op '+lijst+'.\n'+(plaats?'Ik woon in '+(plaats==='anders'?'(vul je plaats in)':plaats)+'.\n':'')+hoe+'\n\nFoto\'s stuur ik mee.\n\nGroetjes,';
+    const t='Hoi Tom en Tim,\n\nIk wil graag een bod op '+lijst+'.\n'+(plaats?'Ik woon in '+(plaats==='anders'?'(vul je plaats in)':plaats)+'.\n':'')+'\nFoto\'s stuur ik mee.\n\nGroetjes,';
     uit.textContent=t;
     stuur.href='https://wa.me/31630857188?text='+encodeURIComponent(t);
     mail.href='mailto:info@pulldistrict.nl?subject='+encodeURIComponent('Collectie aanbieden')+'&body='+encodeURIComponent(t.replace(/\n/g,'\r\n'));
