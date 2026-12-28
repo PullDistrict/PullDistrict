@@ -96,7 +96,7 @@ nav .knop,nav .knop:hover{color:var(--ink);min-height:44px;padding:.5rem 1.1rem}
 .bod select{width:100%;max-width:340px;min-height:50px;padding:.5rem 2.6rem .5rem 1rem;font:600 1rem var(--body);color:var(--ink);border:2px solid var(--ink);border-radius:3px;appearance:none;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2317181A' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 1rem center/12px}
 .brief{background:var(--ink);color:var(--bone);padding:clamp(1.4rem,3vw,2.2rem);border-radius:3px}
 .brief h3{margin-bottom:1rem}
-.brief output{display:block;white-space:pre-line;min-height:14em;color:var(--bone)}
+.brief output{display:block;white-space:pre-line;min-height:11.5em;color:var(--bone)}
 .brief .knoppen{margin-top:1.2rem}
 .licht .brief .knop{background:var(--copper);border-color:var(--copper);color:var(--ink)}
 .licht .brief .knop:hover{background:var(--bone);border-color:var(--bone)}
@@ -117,12 +117,10 @@ nav .knop,nav .knop:hover{color:var(--ink);min-height:44px;padding:.5rem 1.1rem}
 .regio{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(2rem,5vw,4.5rem);align-items:center}
 .regio h2{margin-bottom:1.2rem}
 .kaartje{position:relative;aspect-ratio:1.75}
-.kaartje button{position:absolute;transform:translate(-22px,-50%);display:flex;align-items:center;gap:.55rem;min-height:44px;padding:0 .3rem 0 13px;background:none;border:0;color:var(--bone);font:800 clamp(1rem,1.9vw,1.4rem)/1 var(--display);font-stretch:108%;cursor:pointer;white-space:nowrap}
-.kaartje button::before{content:"";width:18px;height:18px;background:var(--copper);transform:rotate(45deg);flex:none;transition:transform .2s}
-.kaartje button:hover{color:var(--copper)}
-.kaartje button:hover::before{transform:rotate(45deg) scale(1.35)}
-.kaartje button.groot{font-size:clamp(1.3rem,3vw,2.3rem)}
-.kaartje button.groot::before{width:26px;height:26px;margin-left:-4px}
+.kaartje span{position:absolute;transform:translate(-22px,-50%);display:flex;align-items:center;gap:.55rem;min-height:44px;padding:0 .3rem 0 13px;background:none;border:0;color:var(--bone);font:800 clamp(1rem,1.9vw,1.4rem)/1 var(--display);font-stretch:108%;cursor:pointer;white-space:nowrap}
+.kaartje span::before{content:"";width:18px;height:18px;background:var(--copper);transform:rotate(45deg);flex:none;transition:transform .2s}
+.kaartje span.groot{font-size:clamp(1.3rem,3vw,2.3rem)}
+.kaartje span.groot::before{width:26px;height:26px;margin-left:-4px}
 .kaartje svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 @media(max-width:860px){.regio{grid-template-columns:1fr}.kaartje{aspect-ratio:1.35;margin-right:1.2rem}}
 
@@ -174,7 +172,7 @@ footer p{flex-basis:100%;max-width:70ch;margin:0}
 .fout{min-height:62vh;display:grid;align-items:center}
 .fout h1{margin-bottom:1.2rem}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important}}
-@media(max-width:860px){.kaartje button[data-plaats=Waalwijk]{flex-direction:row-reverse;transform:translate(calc(-100% + 22px),-50%);padding:0 13px 0 .3rem}}
+@media(max-width:860px){.kaartje span[data-plaats=Waalwijk]{flex-direction:row-reverse;transform:translate(calc(-100% + 22px),-50%);padding:0 13px 0 .3rem}}
 
 /* whatsapp */
 .app{gap:.8rem}
@@ -190,6 +188,7 @@ footer p{flex-basis:100%;max-width:70ch;margin:0}
 .koper .knop.app:hover{background:var(--bone);border-color:var(--bone);color:var(--ink)}
 @media(min-width:861px){.vast{display:none}}
 @media(max-width:860px){.vast{left:1rem;right:1rem;bottom:calc(.8rem + env(safe-area-inset-bottom));min-height:56px;font-size:1.1rem;transition:transform .2s,visibility .2s}.vast.weg{transform:translateY(160%);visibility:hidden}footer{padding-bottom:7rem}.hero .knop.app.groot{width:100%}}
+@media(min-width:861px){.keuzes{gap:.8rem}.keuzes span{min-height:72px;padding:.6rem 1.6rem;font-size:1.25rem}}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="pd-mark" viewBox="0 0 600 600">
@@ -205,12 +204,11 @@ footer p{flex-basis:100%;max-width:70ch;margin:0}
 <li><h3>Stuur foto's</h3><p>App, mail of DM een lijst of gewoon foto's. Sorteren hoeft niet.</p></li>
 <li><h3>Krijg een eerlijk bod</h3><p>We kijken per kaart naar conditie en actuele marktwaarde, en leggen het bod uit.</p></li>
 <li><h3>Direct betaald</h3><p>We halen de kaarten op of spreken af op een beurs. Je krijgt je geld bij de overdracht.</p></li></ol></div></section><section class="licht" id="bod-aanvragen"><div class="wrap"><div class="kop"><h2>Wat heb je liggen?</h2><p class="lead">Klik aan wat je hebt, dan staat je bericht klaar. Een bod vragen is gratis en je zit nergens aan vast.</p></div>
-<div class="bod"><div><fieldset><legend>Dit wil ik verkopen</legend><div class="keuzes"><label><input type="checkbox" value="losse kaarten"><span>Losse kaarten</span></label><label><input type="checkbox" value="een hele collectie" checked><span>Hele collectie</span></label><label><input type="checkbox" value="vintage kaarten"><span>Vintage</span></label><label><input type="checkbox" value="slabs"><span>Slabs</span></label><label><input type="checkbox" value="sealed"><span>Sealed</span></label></div></fieldset>
-<fieldset><label class="label" for="bod-aanvragen-plaats">Ik woon in</label><select id="bod-aanvragen-plaats"><option value="">Kies je plaats</option><option>Tilburg</option><option>Waalwijk</option><option>Den Bosch</option><option>Breda</option><option>Oisterwijk</option><option>Dongen</option><option value="anders">Ergens anders</option></select></fieldset></div>
+<div class="bod"><div><fieldset><legend>Dit wil ik verkopen</legend><div class="keuzes"><label><input type="checkbox" value="losse kaarten"><span>Losse kaarten</span></label><label><input type="checkbox" value="een hele collectie" checked><span>Hele collectie</span></label><label><input type="checkbox" value="vintage kaarten"><span>Vintage</span></label><label><input type="checkbox" value="slabs"><span>Slabs</span></label><label><input type="checkbox" value="sealed"><span>Sealed</span></label></div></fieldset></div>
 <div class="brief"><h3>Jouw bericht</h3><output aria-live="polite"></output><div class="knoppen"><a class="knop app stuur" href="https://wa.me/31630857188?text=Hoi%20Tom%20en%20Tim%2C%20ik%20wil%20graag%20kaarten%20verkopen."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-8l-6 4v-4H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" fill="currentColor"/></svg>Verstuur via WhatsApp</a><a class="knop rand mail" href="mailto:info@pulldistrict.nl?subject=Collectie%20aanbieden">Mail</a><button class="knop rand kopie" type="button">Kopieer voor Instagram</button></div><small>Voeg zelf je foto's toe. Van een grote collectie zijn foto's van de binderpagina's genoeg. Ons nummer is 06 30 85 71 88. Liever mailen of een DM? info@pulldistrict.nl of <a href="https://www.instagram.com/pull_district/">@pull_district</a>.</small></div></div></div></section>
 <section id="waarde"><div class="wrap"><div class="kop"><h2>Wat zijn mijn Pokémon kaarten waard?</h2></div><div class="twee"><div><p><strong>De meeste waarde zit in een klein deel van je kaarten.</strong> Denk aan full arts, alt arts, special illustration rares, gold cards, oude holo's en kaarten uit de eerste sets. Gewone kaarten zijn los meestal weinig waard, ook al zijn ze oud.</p><p><strong>Conditie maakt veel uit.</strong> Een kaart in Near Mint is flink meer waard dan dezelfde kaart met witte randjes, krassen of een vouw. Daarom beoordelen we elke kaart apart.</p></div><div><p><strong>Zelf een indicatie?</strong> Zoek de kaart op Cardmarket op naam en setnummer en kijk naar de prijzen van vergelijkbare conditie. Dat is ook waar wij naar kijken.</p><p><strong>Geen zin om alles uit te zoeken?</strong> Stuur foto's, dan krijg je een bod met uitleg per onderdeel. Zo weet je meteen welke kaarten de waarde bepalen.</p></div></div></div></section>
 <section class="licht" id="wat-we-kopen"><div class="wrap"><div class="kop"><h2>Dit kopen we</h2></div><dl class="kopen"><div><dt>Losse kaarten</dt><dd>Moderne hits, alt arts, full arts en andere gewilde singles. Ook als het om één kaart gaat.</dd></div><div><dt>Vintage</dt><dd>Kaarten uit de eerste sets, zoals Base Set, Jungle, Fossil en Neo. Gespeelde kaarten zijn ook welkom.</dd></div><div><dt>Slabs</dt><dd>Gegradede kaarten van de bekende gradingbedrijven, van losse slab tot hele verzameling.</dd></div><div><dt>Sealed</dt><dd>Booster packs, booster boxen, ETB's en andere ongeopende producten.</dd></div></dl></div></section>
-<section id="ophalen"><div class="wrap regio"><div><h2>Ophalen in Midden-Brabant</h2><p class="lead">Woon je in of rond Tilburg, Waalwijk, Den Bosch, Breda, Oisterwijk of Dongen? Dan komen we in overleg bij je langs. Je krijgt direct betaald.</p><p class="lead">Verder weg? Neem je kaarten mee naar een van onze <a href="/#agenda">beurzen</a>.</p><p class="lead">Klik op je plaats om een bod te vragen.</p></div><div class="kaartje"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M45.6 86.0L43.0 15.9" stroke="#C8873F" stroke-opacity=".45" stroke-width="2" vector-effect="non-scaling-stroke"/><path d="M45.6 86.0L73.0 12.0" stroke="#C8873F" stroke-opacity=".45" stroke-width="2" vector-effect="non-scaling-stroke"/><path d="M45.6 86.0L5.0 67.8" stroke="#C8873F" stroke-opacity=".45" stroke-width="2" vector-effect="non-scaling-stroke"/><path d="M45.6 86.0L58.2 73.3" stroke="#C8873F" stroke-opacity=".45" stroke-width="2" vector-effect="non-scaling-stroke"/><path d="M45.6 86.0L26.0 46.8" stroke="#C8873F" stroke-opacity=".45" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><button type="button" data-plaats="Tilburg" class="groot" style="left:45.6%;top:86.0%" aria-label="Bod aanvragen in Tilburg">Tilburg</button><button type="button" data-plaats="Waalwijk" class="" style="left:43.0%;top:15.9%" aria-label="Bod aanvragen in Waalwijk">Waalwijk</button><button type="button" data-plaats="Den Bosch" class="" style="left:73.0%;top:12.0%" aria-label="Bod aanvragen in Den Bosch">Den Bosch</button><button type="button" data-plaats="Breda" class="" style="left:5.0%;top:67.8%" aria-label="Bod aanvragen in Breda">Breda</button><button type="button" data-plaats="Oisterwijk" class="" style="left:58.2%;top:73.3%" aria-label="Bod aanvragen in Oisterwijk">Oisterwijk</button><button type="button" data-plaats="Dongen" class="" style="left:26.0%;top:46.8%" aria-label="Bod aanvragen in Dongen">Dongen</button></div></div></section>
+<section id="ophalen"><div class="wrap regio"><div><h2>Ophalen in Midden-Brabant</h2><p class="lead">Woon je in of rond Tilburg, Waalwijk, Den Bosch, Breda, Oisterwijk of Dongen? Dan komen we in overleg bij je langs. Je krijgt direct betaald.</p><p class="lead">Verder weg? Neem je kaarten mee naar een van onze <a href="/#agenda">beurzen</a>.</p></div><div class="kaartje"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M45.6 86.0L43.0 15.9" stroke="#C8873F" stroke-opacity=".45" stroke-width="2" vector-effect="non-scaling-stroke"/><path d="M45.6 86.0L73.0 12.0" stroke="#C8873F" stroke-opacity=".45" stroke-width="2" vector-effect="non-scaling-stroke"/><path d="M45.6 86.0L5.0 67.8" stroke="#C8873F" stroke-opacity=".45" stroke-width="2" vector-effect="non-scaling-stroke"/><path d="M45.6 86.0L58.2 73.3" stroke="#C8873F" stroke-opacity=".45" stroke-width="2" vector-effect="non-scaling-stroke"/><path d="M45.6 86.0L26.0 46.8" stroke="#C8873F" stroke-opacity=".45" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><span data-plaats="Tilburg" class="groot" style="left:45.6%;top:86.0%">Tilburg</span><span data-plaats="Waalwijk" class="" style="left:43.0%;top:15.9%">Waalwijk</span><span data-plaats="Den Bosch" class="" style="left:73.0%;top:12.0%">Den Bosch</span><span data-plaats="Breda" class="" style="left:5.0%;top:67.8%">Breda</span><span data-plaats="Oisterwijk" class="" style="left:58.2%;top:73.3%">Oisterwijk</span><span data-plaats="Dongen" class="" style="left:26.0%;top:46.8%">Dongen</span></div></div></section>
 <section id="vragen" style="padding-top:0"><div class="wrap"><div class="kop"><h2>Goed om te weten</h2></div><div class="faq">
         <details><summary>Hoeveel krijg ik voor mijn Pokémon kaarten?</summary><p>Je krijgt een eerlijk bod op basis van de actuele marktwaarde. Het precieze bedrag hangt af van de conditie, de vraag naar de kaart en hoeveel werk het kost om hem weer te verkopen.</p></details>
         <details><summary>Hoe bepalen jullie de waarde?</summary><p>We kijken naar actuele prijzen op Cardmarket en beoordelen elke kaart op conditie: Near Mint, Lightly Played, Moderately Played of Heavily Played. Je krijgt een bod met uitleg per onderdeel.</p></details>
@@ -249,9 +247,9 @@ $$('.foto').forEach(f=>{
 $$('.bod').forEach(b=>{
   const uit=$('output',b),stuur=$('.stuur',b),mail=$('.mail',b),kopie=$('.kopie',b);
   const maak=()=>{
-    const wat=$$('input[type=checkbox]:checked',b).map(i=>i.value),plaats=$('select',b).value;
+    const wat=$$('input[type=checkbox]:checked',b).map(i=>i.value);
     const lijst=wat.length>1?wat.slice(0,-1).join(', ')+' en '+wat.at(-1):wat[0]||'mijn Pokémon kaarten';
-    const t='Hoi Tom en Tim,\n\nIk wil graag een bod op '+lijst+'.\n'+(plaats?'Ik woon in '+(plaats==='anders'?'(vul je plaats in)':plaats)+'.\n':'')+'\nFoto\'s stuur ik mee.\n\nGroetjes,';
+    const t='Hoi Tom en Tim,\n\nIk wil graag een bod op '+lijst+'.\n'+'\nFoto\'s stuur ik mee.\n\nGroetjes,';
     uit.textContent=t;
     stuur.href='https://wa.me/31630857188?text='+encodeURIComponent(t);
     mail.href='mailto:info@pulldistrict.nl?subject='+encodeURIComponent('Collectie aanbieden')+'&body='+encodeURIComponent(t.replace(/\n/g,'\r\n'));
@@ -263,9 +261,6 @@ $$('.bod').forEach(b=>{
     setTimeout(()=>kopie.textContent='Kopieer voor Instagram',2200);
   });
 });
-$$('.kaartje button').forEach(k=>k.addEventListener('click',()=>{
-  const b=$('.bod',k.closest('main'));$('select',b).value=k.dataset.plaats;b.dispatchEvent(new Event('change'));b.closest('section').scrollIntoView();
-}));
 
 // vaste knop op mobiel verdwijnt als er al een WhatsApp-knop in beeld is
 const vast=$('.vast'),zien=new Set(),oog=new IntersectionObserver(l=>{l.forEach(x=>x.isIntersecting?zien.add(x.target):zien.delete(x.target));vast.classList.toggle('weg',zien.size>0)});
