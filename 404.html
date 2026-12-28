@@ -143,10 +143,9 @@ input:checked~.wat{color:var(--ink)}
 .kleed .wrap{display:grid;grid-template-columns:1.5fr 1.1fr .9fr;gap:1.6rem 3.5rem;margin-top:clamp(2rem,4.5vw,4rem)}
 .kleed h2{font-size:clamp(1.45rem,2.1vw,2rem);line-height:1.08;margin-bottom:1.2rem}.kleed p:first-child{margin-top:0}
 @media(max-width:900px){.kleed .groot{flex-direction:column;align-items:flex-start;font-size:17.6vw;padding-left:1.1rem;gap:.1em}.kleed .groot .mark{display:none}.kleed .wrap{grid-template-columns:1fr;gap:1.2rem}}
-footer{background:var(--copper);color:var(--ink);padding:1.4rem 0 calc(1.4rem + env(safe-area-inset-bottom));font-size:.95rem}
-footer .wrap{display:flex;flex-wrap:wrap;gap:.2rem 2rem;align-items:center}footer nav{margin-left:auto;gap:1.6rem}footer nav a:not(.knop):hover{text-decoration-color:currentColor}footer p{flex-basis:100%;max-width:none;margin:0}
-footer :focus-visible{outline-color:var(--ink)}
-@media(max-width:900px){footer{padding-bottom:4.8rem}footer nav{margin:0;flex-wrap:wrap;gap:0 1.4rem}}
+.voetmenu{background:var(--copper);color:var(--ink)}.voetmenu nav{display:flex;flex-wrap:wrap;gap:0 2.4rem;padding-block:1rem;font-size:1.05rem}.voetmenu nav a:not(.knop):hover{text-decoration-color:currentColor}.voetmenu :focus-visible{outline-color:var(--ink)}
+.klein{background:var(--ink);color:var(--zacht);font-size:.9rem;padding:1.6rem 0 calc(1.8rem + env(safe-area-inset-bottom))}.klein .wrap{display:grid;grid-template-columns:auto minmax(0,62ch);justify-content:space-between;gap:.6rem 3rem}.klein p{margin:0;max-width:none}
+@media(max-width:900px){.voetmenu nav{display:grid;grid-template-columns:auto auto;justify-content:start;gap:0 2.6rem}.klein{padding-bottom:5.4rem}.klein .wrap{grid-template-columns:1fr}}
 
 /* inkooppagina */
 .kophero{position:relative;overflow:hidden;min-height:min(720px,calc(100svh - var(--kop)));display:grid;align-items:center}
@@ -189,7 +188,7 @@ footer :focus-visible{outline-color:var(--ink)}
 </svg>
 <a class="spring" href="#inhoud">Naar de inhoud</a><header><div class="bar"><a class="brand" href="/" aria-label="PullDistrict, naar de homepage"><svg class="mark" aria-hidden="true"><use href="#pd-mark"/></svg><b translate="no">PullDistrict</b></a><button class="menu-knop" type="button" aria-expanded="false" aria-controls="menu">Menu</button><nav id="menu" aria-label="Hoofdmenu"><a href="/pokemon-kaarten-verkopen/">Kaarten verkopen</a><a href="/#agenda">Beurzen</a><a href="/#over">Over ons</a><a href="/#contact">Contact</a><a class="knop" href="https://wa.me/31630857188?text=Hoi%20PullDistrict%2C%20ik%20wil%20graag%20kaarten%20verkopen.">App ons</a></nav></div></header>
 <main class="fout" id="inhoud"><div class="wrap"><canvas width="112" height="92" role="img" aria-label="Een draaiende case met kaarten waarin één plek leeg is"></canvas><div><h1>Deze pagina zit niet in de case</h1><p>Het adres klopt niet of de pagina is verhuisd.</p><div class="knoppen"><a class="knop" href="/pokemon-kaarten-verkopen/">Kaarten verkopen</a><a class="knop rand" href="/#agenda">Bekijk de beurzen</a></div></div></div></main>
-<footer><div class="wrap"><span>© <span class="jaar">2026</span> PullDistrict VOF, KVK 42117408</span><nav aria-label="Onderaan"><a href="/pokemon-kaarten-verkopen/">Pokémon kaarten verkopen</a><a href="/#agenda">Beurzen</a></nav><p>De foto’s op deze site zijn van onze eigen kaarten. PullDistrict hoort niet bij Nintendo, Creatures Inc., GAME FREAK of The Pokémon Company. Alle merknamen zijn van hun eigenaren.</p></div></footer>
+<footer><div class="voetmenu"><nav class="wrap" aria-label="Onderaan"><a href="/pokemon-kaarten-verkopen/">Kaarten verkopen</a><a href="/#agenda">Beurzen</a><a href="/#over">Over ons</a><a href="/#contact">Contact</a></nav></div><div class="klein"><div class="wrap"><p>© <span class="jaar">2026</span> PullDistrict VOF, KVK 42117408</p><p>De foto’s op deze site zijn van onze eigen kaarten. PullDistrict hoort niet bij Nintendo, Creatures Inc., GAME FREAK of The Pokémon Company. Alle merknamen zijn van hun eigenaren.</p></div></div></footer>
 <a class="knop app vast" href="https://wa.me/31630857188?text=Hoi%20PullDistrict%2C%20ik%20wil%20graag%20kaarten%20verkopen."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-8l-6 4v-4H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" fill="currentColor"/></svg><span>App ons</span></a>
 <script>
 {
